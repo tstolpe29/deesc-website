@@ -7,33 +7,33 @@ import { finishModel } from "./surface.js";
 const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 
-// Screen-relative positions keep the camera choreography framed on wide and narrow screens.
-// Each row gives center x/y, width, pitch, yaw and bank, then the object's depth.
-const desktop = {
-  drone: [
-    [0.176, 0.122, 0.445, 0.59, -0.44, -0.12, 0],
-    [0.175, 0.032, 0.56, 0.82, 0.67, -0.13, 0],
-    [0.62, 0.58, 0.12, 0.3, 2.2, -0.6, -5],
-  ],
-  board: [
-    [0.209, -0.206, 0.208, 0.83, 0.31, -0.18, 0.3],
-    [0.6, -0.43, 0.1, 0.3, -1.4, -0.5, -4],
-    [0.17, 0.015, 0.44, 0.98, -0.37, -0.17, 0],
-  ],
-};
-const portrait = {
-  drone: [
-    [-0.023, -0.025, 0.78, 0.67, -0.45, -0.16, 0],
-    [0, -0.085, 0.94, 0.87, 0.65, -0.14, 0],
-    [0.78, 0.05, 0.22, 0.35, 2.2, -0.65, -5],
-  ],
-  board: [
-    [0.145, -0.258, 0.43, 0.89, 0.31, -0.16, 0.15],
-    [0.76, -0.44, 0.18, 0.4, -1.3, -0.6, -4],
-    [0.01, -0.105, 0.79, 0.98, -0.37, -0.17, 0],
-  ],
-};
-
+// A pose holds screen-relative x, y, width, pitch, yaw, bank and depth.
+// Unlisted objects recede between chapters and stop drawing once out of sight.
+const rigNames = ["drone", "board", "pdb", "fc", "esc"];
+const desktop = [
+  {
+    drone: [0.176, 0.122, 0.445, 0.59, -0.44, -0.12, 0],
+    board: [0.209, -0.206, 0.208, 0.83, 0.31, -0.18, 0.3],
+  },
+  { drone: [0.175, 0.032, 0.56, 0.82, 0.67, -0.13, 0] },
+  { pdb: [0.18, 0.013, 0.415, 1.02, 0.34, -0.12, 0] },
+  { fc: [0.18, 0.02, 0.405, 0.98, -0.29, 0.16, 0] },
+  { esc: [0.173, 0.015, 0.46, 0.96, 0.36, -0.26, 0] },
+  { board: [0.17, 0.015, 0.44, 0.98, -0.37, -0.17, 0] },
+];
+const portrait = [
+  {
+    drone: [-0.023, -0.025, 0.78, 0.67, -0.45, -0.16, 0],
+    board: [0.145, -0.258, 0.43, 0.89, 0.31, -0.16, 0.15],
+  },
+  { drone: [0, -0.085, 0.94, 0.87, 0.65, -0.14, 0] },
+  { pdb: [0, -0.085, 0.77, 1.04, 0.34, -0.12, 0] },
+  { fc: [0, -0.085, 0.79, 1.05, -0.29, 0.17, 0] },
+  { esc: [0, -0.08, 0.85, 0.98, 0.36, -0.26, 0] },
+  { board: [0.01, -0.105, 0.79, 0.98, -0.37, -0.17, 0] },
+];
+const outAbove = [0.65, 0.68, 0.095, 0.28, 1.7, -0.55, -4];
+const inBelow = [0.62, -0.54, 0.075, 0.24, -1.45, -0.44, -4];
 export async function createViewer(canvas, stage) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -77,34 +77,28 @@ export async function createViewer(canvas, stage) {
   const updateField = createSignalField(THREE, scene);
   const sweep = { value: 1.05 };
   const loader = new GLTFLoader();
-  const assets = await Promise.all(
-    ["drone", "board"].map((name) =>
-      loader.loadAsync(
-        new URL("flight/" + name + ".glb", document.baseURI).href,
-      ),
-    ),
-  );
-  const rigs = assets.map(({ scene: model }, index) => {
-    // Yaw around the object's up-axis before applying its screen-space pitch and bank.
+  const rigs = new Map();
+  const rotors = [];
+  async function loadRig(type) {
+    const { scene: model } = await loader.loadAsync(
+      new URL("flight/" + type + ".glb", document.baseURI).href,
+    );
     finishModel(model, sweep);
     const cradle = new THREE.Group();
     cradle.rotation.order = "ZXY";
     const swivel = new THREE.Group();
     swivel.add(model);
     cradle.add(swivel);
+    cradle.visible = false;
     scene.add(cradle);
-    return {
-      cradle,
-      swivel,
-      model,
-      type: index === 0 ? "drone" : "board",
-      span: index === 0 ? 4 : 2,
-    };
-  });
-  const rotors = [];
-  rigs[0].model.traverse((part) => {
-    if (part.name.startsWith("Rotor_") && !part.isMesh) rotors.push(part);
-  });
+    rigs.set(type, { cradle, swivel, span: type === "drone" ? 4 : 2 });
+    if (type === "drone")
+      model.traverse((part) => {
+        if (part.name.startsWith("Rotor_") && !part.isMesh) rotors.push(part);
+      });
+    canvas.dataset.models = rigNames.filter((name) => rigs.has(name)).join(" ");
+  }
+  await Promise.all([loadRig("drone"), loadRig("board")]);
   const tags = [
     stage.querySelector(".drone-tag"),
     stage.querySelector(".board-tag"),
@@ -125,13 +119,25 @@ export async function createViewer(canvas, stage) {
     2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
 
   function frameScene() {
-    const segment = Math.min(1, Math.floor(scroll));
+    const shots = small ? portrait : desktop;
+    const segment = Math.min(shots.length - 2, Math.floor(scroll));
     const blend = THREE.MathUtils.smoothstep(scroll - segment, 0, 1);
     const transition = Math.sin(blend * Math.PI);
-    for (let i = 0; i < rigs.length; i++) {
-      const { cradle, swivel, type, span } = rigs[i];
-      const shots = (small ? portrait : desktop)[type];
-      const at = (k) => lerp(shots[segment][k], shots[segment + 1][k], blend);
+    const reading = stage.classList.contains("reading-stage");
+    const target = shots[Math.round(scroll)];
+    const waiting = Object.keys(target).some((name) => !rigs.has(name));
+    stage.classList.toggle("loading-pose", waiting);
+    for (let i = 0; i < rigNames.length; i++) {
+      const type = rigNames[i];
+      const rig = rigs.get(type);
+      if (!rig) continue;
+      const { cradle, swivel, span } = rig;
+      const start = shots[segment][type];
+      const end = shots[segment + 1][type];
+      cradle.visible = Boolean((start && blend < 1) || (end && blend > 0));
+      if (!cradle.visible) continue;
+      const at = (k) =>
+        lerp((start || inBelow)[k], (end || outAbove)[k], blend);
       const depth = at(6);
       const h =
         (frustumHeight * (camera.position.z - depth)) / camera.position.z;
@@ -139,8 +145,8 @@ export async function createViewer(canvas, stage) {
       const maxWidth = small ? w : Math.min(w, 2.25 * h);
       const bob = 0.038 * Math.sin(time * 0.64 + i * 2.1);
       cradle.position.set(
-        at(0) * w,
-        at(1) * h + bob + transition * (i ? -0.2 : 0.4),
+        reading ? 0 : at(0) * w,
+        (reading ? 0 : at(1) * h) + bob + transition * (i ? -0.2 : 0.4),
         depth,
       );
       cradle.rotation.x = at(3) + dragPitch + 0.036 * Math.sin(time * 0.33 + i);
@@ -149,22 +155,24 @@ export async function createViewer(canvas, stage) {
         0.038 * Math.sin(time * 0.42 + i * 3) +
         transition * (i ? -0.32 : 0.25);
       swivel.rotation.y = at(4) + dragYaw + time * (i ? -0.139 : 0.106);
-      cradle.scale.setScalar((at(2) * maxWidth) / span);
-      const tag = tags[i];
-      const showTag = scroll < 0.25 && !small;
-      tag.style.display = showTag ? "flex" : "none";
-      if (showTag) {
-        const labelX = i ? 0.77 : 0.79;
-        const labelY = i ? 0.81 : 0.192;
-        tag.style.left = labelX * 100 + "%";
-        tag.style.top = labelY * 100 + "%";
-      }
+      cradle.scale.setScalar(
+        reading
+          ? Math.min(w * 0.82, h * 0.72) / span
+          : (at(2) * maxWidth) / span,
+      );
     }
+    tags.forEach((tag, i) => {
+      const showTag = scroll < 0.25 && !small && !reading;
+      tag.style.display = showTag ? "flex" : "none";
+      if (!showTag) return;
+      tag.style.left = (i ? 77 : 79) + "%";
+      tag.style.top = (i ? 81 : 19.2) + "%";
+    });
     rotors.forEach((part, i) => {
       part.rotation.y = time * (i % 2 ? -3.5 : 3.5);
     });
     sweep.value = 4.1 * Math.sin(0.24 + time * 0.25 + scroll * 1.5);
-    updateField(time, scroll * 0.5, small);
+    updateField(time, scroll / (shots.length - 1), small);
     renderer.render(scene, camera);
   }
 
@@ -200,7 +208,14 @@ export async function createViewer(canvas, stage) {
   });
   resize();
   frameScene();
-  canvas.dataset.models = "drone board";
+  // The opening is interactive before the three interior board models are needed.
+  for (const type of ["pdb", "fc", "esc"]) {
+    loadRig(type)
+      .then(queueFrame)
+      .catch((error) =>
+        console.warn("Still view available for " + type, error),
+      );
+  }
   return {
     setPaused(value) {
       if (value === paused) return;

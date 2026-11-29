@@ -1,0 +1,228 @@
+/* The archive and studio read as one continuous page below the flight scene. */
+.archive,
+.studio-section,
+#workspace-notes,
+.studio-contact {
+  scroll-margin-top: clamp(70px, 10vh, 100px);
+}
+.archive-head,
+.studio-section {
+  padding: clamp(4.5rem, 8vw, 9rem) var(--pad);
+  color: var(--paper);
+  border-top: 1px solid var(--edge);
+}
+.archive-head {
+  background: radial-gradient(ellipse at 84% 50%, #1c2a19, #0d130e 65%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 27rem);
+  align-items: end;
+  gap: 0.7rem 3rem;
+}
+.archive-head > .overline {
+  grid-column: 1 / -1;
+  margin-bottom: 0.5rem;
+}
+.archive-head h2,
+.studio-section > h2 {
+  font-size: clamp(3.2rem, 6.7vw, 7rem);
+  font-weight: 570;
+  letter-spacing: -0.071em;
+  line-height: 0.95;
+}
+.archive-head h2 span,
+.studio-section > h2 span,
+#workspace-title span {
+  color: var(--lime);
+}
+.archive-head > p:not(.overline) {
+  color: var(--dim);
+  max-width: 28rem;
+}
+.archive-head select {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 1.2rem;
+  max-width: 100%;
+  padding: 0.7rem 2.8rem 0.7rem 0.85rem;
+  border: 1px solid #596a50;
+  border-radius: 2px;
+  color: var(--paper);
+  background-color: #141d15;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--lime) 50%),
+    linear-gradient(135deg, var(--lime) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) center,
+    calc(100% - 15px) center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  appearance: none;
+  font: inherit;
+}
+.archive-head select:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+.studio-section {
+  background: #101610;
+}
+.studio-section > h2 {
+  max-width: 12ch;
+}
+.studio-intro {
+  max-width: 49rem;
+  margin: 1.75rem 0 2.5rem;
+  color: #c2ccb9;
+  font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+}
+.studio-disciplines {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.6rem;
+}
+.studio-disciplines div {
+  border-top: 1px solid #49593f;
+  padding-top: 0.9rem;
+}
+.studio-disciplines dt,
+.workspace-links > span {
+  color: var(--lime);
+  font: 400 0.84rem/1.5 var(--mono);
+}
+.studio-disciplines dd {
+  margin: 0.35rem 0 0;
+  color: var(--dim);
+  max-width: 22ch;
+}
+#workspace-notes {
+  margin: clamp(3.8rem, 8vw, 8rem) 0;
+  padding-top: clamp(2.5rem, 5vw, 5rem);
+  border-top: 1px solid var(--edge);
+}
+.workspace-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 2rem;
+}
+.workspace-head .overline {
+  margin-bottom: 0.75rem;
+}
+#workspace-title {
+  font-size: clamp(2.8rem, 5.5vw, 6rem);
+  font-weight: 560;
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+.workspace-head > p {
+  color: var(--dim);
+  max-width: 36ch;
+}
+.workspace-flow {
+  margin: clamp(1.8rem, 3vw, 3rem) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  background: #162015;
+  border-block: 1px solid #47563f;
+}
+.workspace-flow li {
+  padding: clamp(1.15rem, 2.4vw, 2.5rem);
+}
+.workspace-flow li + li {
+  border-inline-start: 1px solid #354330;
+}
+.workspace-flow h4,
+.workspace-access h4 {
+  font-size: clamp(1.2rem, 1.6vw, 1.65rem);
+  line-height: 1.22;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.65rem;
+}
+.workspace-flow p,
+.workspace-access p {
+  color: var(--dim);
+  max-width: 65ch;
+}
+.workspace-access {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: clamp(2rem, 7vw, 8rem);
+  margin: 2.3rem 0;
+}
+.workspace-access p + p {
+  margin-top: 0.7rem;
+}
+.workspace-access .action {
+  margin-top: 1rem;
+}
+.workspace-links {
+  padding-block: 1.1rem;
+  border-block: 1px solid var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.65rem;
+  align-items: baseline;
+}
+.workspace-links a,
+.studio-contact > a:last-child,
+body > footer > a:last-child {
+  text-decoration: underline;
+  text-decoration-color: #698061;
+  text-underline-offset: 0.25em;
+}
+.workspace-links a:hover,
+.studio-contact a:hover,
+body > footer a:hover {
+  color: var(--lime);
+}
+.studio-contact {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.studio-contact > .overline {
+  margin: 0;
+}
+.studio-contact a[href^="mailto:"] {
+  font-size: clamp(1.35rem, 4.5vw, 4.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+body > footer {
+  background: #0a0f0a;
+}
+body > footer p {
+  color: var(--dim);
+}
+@media (max-width: 720px) {
+  .archive-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-disciplines {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.4rem;
+  }
+  .workspace-head {
+    display: grid;
+    gap: 1rem;
+  }
+  .workspace-access {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .workspace-flow {
+    grid-template-columns: 1fr;
+  }
+  .workspace-flow li + li {
+    border-inline-start: 0;
+    border-top: 1px solid #354330;
+  }
+  .workspace-links {
+    flex-direction: column;
+  }
+}

@@ -14,18 +14,86 @@ let activeChapter = -1;
 let withinExperience = true;
 let scrollQueued = false;
 
+const tail = document.querySelector(".loop-tail");
+const readerStart = document.querySelector("#field-notes");
+const airframeNotes = document.querySelector("#airframe-notes");
+const archive = document.querySelector("#portfolio");
+const lastChapter = chapters.length - 1;
+let returning = false;
+let previousY = window.scrollY;
+
+function readingChapter() {
+  if (airframeNotes.getBoundingClientRect().top > innerHeight * 0.35)
+    return lastChapter;
+  const cards =
+    airframeNotes
+      .querySelector(".dossier")
+      .shadowRoot?.querySelectorAll(".hardware-card") || [];
+  const cardPoses = [3, 2, 4, 4];
+  for (let i = 0; i < cards.length; i++) {
+    const bounds = cards[i].getBoundingClientRect();
+    if (bounds.top < innerHeight * 0.65 && bounds.bottom > innerHeight * 0.35)
+      return cardPoses[i];
+  }
+  return 1;
+}
+
 function updateScroll() {
   scrollQueued = false;
-  const height = stage.clientHeight;
+  const y = window.scrollY;
+  const viewHeight = document.documentElement.clientHeight;
+  const tailTop = tail.getBoundingClientRect().top;
+  const viewAtEnd = tailTop < viewHeight;
+  const atBottom =
+    y > 0 && y + viewHeight >= document.documentElement.scrollHeight - 2;
+  if (viewAtEnd && atBottom && y > previousY && !returning) {
+    // The tail is the same live scene as the opening. Swap scroll coordinates
+    // while the camera and the user's orbit angle stay in that scene.
+    returning = true;
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search + "#system",
+    );
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (document.activeElement !== document.body) {
+      document.querySelector(".wordmark").focus({ preventScroll: true });
+    }
+    previousY = 0;
+    updateScroll();
+    returning = false;
+    return;
+  }
+  previousY = y;
+  const reading =
+    innerWidth >= 1050 &&
+    readerStart.getBoundingClientRect().top <= 8 &&
+    archive.getBoundingClientRect().top > viewHeight * 0.84;
   const scroll = -journey.getBoundingClientRect().top;
-  progress = Math.max(
-    0,
-    Math.min(2, (scroll / (journey.offsetHeight - height)) * 2),
-  );
+  progress = viewAtEnd
+    ? 0
+    : reading
+      ? readingChapter()
+      : Math.max(
+          0,
+          Math.min(
+            lastChapter,
+            scroll / (journey.offsetHeight / chapters.length),
+          ),
+        );
   const index = Math.round(progress);
+  stage.classList.toggle("reading-stage", reading);
+  stage.classList.toggle("return-stage", viewAtEnd);
+  if (viewAtEnd)
+    stage.style.setProperty("--tail-top", Math.max(0, tailTop) + "px");
+  document.body.classList.toggle(
+    "past-stage",
+    !viewAtEnd && scroll > journey.offsetHeight - viewHeight + 10,
+  );
   if (index !== activeChapter) {
     activeChapter = index;
     stage.dataset.chapter = index;
+    stage.dataset.shot = links[index].hash.slice(1);
     chapters.forEach((chapter, i) => {
       chapter.classList.toggle("active", i === index);
       chapter.inert = i !== index;
@@ -35,11 +103,8 @@ function updateScroll() {
     });
   }
   progressBar.style.transform = "scaleX(" + (1 + progress) + ")";
-  withinExperience = scroll < journey.offsetHeight;
-  document.body.classList.toggle(
-    "past-stage",
-    scroll > journey.offsetHeight - height + 10,
-  );
+  withinExperience = viewAtEnd || reading || scroll < journey.offsetHeight;
+  stage.inert = !withinExperience;
   viewer?.setProgress(reducedMotion.matches ? index : progress);
   viewer?.setVisible(withinExperience && !document.hidden);
 }
@@ -126,4 +191,8 @@ document.addEventListener("keydown", (event) => {
     studioMenu.open = false;
     studioMenu.querySelector("summary").focus();
   }
+});
+
+studioMenu.addEventListener("click", (event) => {
+  if (event.target.closest("a")) studioMenu.open = false;
 });

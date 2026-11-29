@@ -1,17 +1,11 @@
 (() => {
   'use strict';
   const projects = window.DEESC_PROJECTS || [];
-  const id = new URLSearchParams(location.search).get('id');
-  const p = projects.find(item => item.id === id);
-  const mount = document.querySelector('#projectMount');
   const e = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  if (!p) {
-    document.title = 'Project not found | DEESC';
-    mount.innerHTML = '<section class="container page-intro error-page"><p class="eyebrow">PROJECT NOT FOUND</p><h1>Project not<br>available.</h1><p>This project link is missing or no longer available.</p><a class="button primary" href="index.html">View selected work <span>↗</span></a></section>';
-    return;
-  }
+  function renderCase(p, mount, scope, inline) {
   const groupPages = {selected:['index.html#selected-work','Selected work'],people:['people.html','Personal devices'],other:['projects.html','Other projects']};
   const [backUrl,backLabel] = groupPages[p.group] || groupPages.other;
+  if (!inline) {
   document.querySelectorAll('.main-nav a').forEach(link => {
     if (link.getAttribute('href') === backUrl.split('#')[0]) link.setAttribute('aria-current','page');
   });
@@ -20,7 +14,8 @@
   document.querySelector('meta[property="og:title"]').content = document.title;
   document.querySelector('meta[property="og:description"]').content = p.subtitle;
   document.querySelector('link[rel="canonical"]').href = `https://deescproto.com/project.html?id=${encodeURIComponent(p.id)}`;
-  const isSmall = p.group === 'other';
+  }
+  const isSmall = p.group === 'other' && !inline;
   const gallery = p.gallery || [];
   const documents = p.documents || [];
   const next = projects.find(item => item.group === p.group && item.id !== p.id);
@@ -43,21 +38,22 @@
     ${p.validation ? `<section class="container detail-section" id="verification"><div class="detail-heading"><p class="eyebrow">TEST & VERIFICATION</p><h2>${e(p.validationTitle)}</h2><p>${e(p.validationIntro)}</p></div><div class="verification-grid">${p.validation.map(item => `<article><p class="eyebrow">${e(item.label)}</p><h3>${e(item.title)}</h3><p>${e(item.body)}</p><span>${e(item.scope)}</span></article>`).join('')}</div><div class="outcome"><p class="eyebrow">CURRENT STATE & NEXT WORK</p><p>${e(p.outcome)}</p></div></section>` : ''}
     ${p.boardShowcase ? `<section class="container detail-section board-showcase" id="board-design"><div class="detail-heading"><p class="eyebrow">PCB DESIGN</p><h2>${e(p.boardShowcase.title)}</h2></div><div class="board-views">${p.boardShowcase.images.map(item => `<figure><a href="${e(item.src)}" target="_blank" rel="noopener" aria-label="Open full-size board image: ${e(item.caption)}"><img src="${e(item.src)}" alt="${e(item.caption)}" loading="lazy"></a><figcaption>${e(item.caption)}</figcaption></figure>`).join('')}</div></section>` : ''}`;
   mount.innerHTML = `
-    <section class="case-hero"><div class="container"><a class="back-link" href="${backUrl}">← ${backLabel}</a>
-    <div class="case-hero-grid"><div><p class="eyebrow">${e(p.category).toUpperCase()}</p><h1>${e(p.title)}</h1><p class="case-subtitle">${e(p.subtitle)}</p><div class="tags">${p.tags.map(tag=>`<span>${e(tag)}</span>`).join('')}</div><p class="case-status">${e(p.status)}</p>${p.id === 'hitl-test-platform' && documents.length ? `<a class="text-link" href="${e(documents[0].href)}" target="_blank" rel="noopener noreferrer">View HITL schematic <span>PDF ↗</span></a>` : ''}</div>
-    <figure class="case-hero-image${p.heroFit === 'contain' || p.id === 'edge-detection-camera' ? ' contain' : ''}"><img src="${e(p.heroImage)}" alt="${e(p.heroAlt || p.title)}" fetchpriority="high"></figure></div></div></section>
+    <section class="case-hero"><div class="container">${inline ? '' : `<a class="back-link" href="${backUrl}">← ${backLabel}</a>`}
+    <div class="case-hero-grid"><div><p class="eyebrow">${e(p.category).toUpperCase()}</p><${inline ? 'h2' : 'h1'}>${e(p.title)}</${inline ? 'h2' : 'h1'}><p class="case-subtitle">${e(p.subtitle)}</p><div class="tags">${p.tags.map(tag=>`<span>${e(tag)}</span>`).join('')}</div><p class="case-status">${e(p.status)}</p>${p.id === 'hitl-test-platform' && documents.length ? `<a class="text-link" href="${e(documents[0].href)}" target="_blank" rel="noopener noreferrer">View HITL schematic <span>PDF ↗</span></a>` : ''}</div>
+    <figure class="case-hero-image${p.heroFit === 'contain' || p.id === 'edge-detection-camera' ? ' contain' : ''}"><img src="${e(p.heroImage)}" alt="${e(p.heroAlt || p.title)}" ${inline ? 'loading="lazy"' : 'fetchpriority="high"'}></figure></div></div></section>
     ${p.facts?.length ? `<dl class="container facts">${p.facts.map(([label,value])=>`<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl>` : ''}
     ${p.hardware ? `<nav class="container case-jump" aria-label="On this project page">${p.stories ? '<a href="#bench-story">On the bench</a><a href="#motor-tuning">AI motor tuning</a><a href="#network-results">Wireshark results</a><a href="#gallery">Photos</a>' : '<a href="#project-overview">Overview</a>'}<a href="#hardware">Hardware</a>${p.routeExplorer ? '<a href="#signal-routing">Signal routing</a><a href="#software">Software</a>' : ''}<a href="#design-documents">${p.id === 'hitl-test-platform' ? 'Schematic' : 'Documents'}</a>${!p.stories ? '<a href="#gallery">Gallery</a>' : ''}</nav>` : ''}
-    ${p.stories ? stories + gallerySection : `<section class="container case-section" id="project-overview">${isSmall ? `<article class="case-simple"><p class="eyebrow">THE IDEA</p><h2>What it does.</h2><p>${e(p.overview)}</p></article>` : `
+    ${p.stories ? stories + gallerySection : ''}
+    ${!p.stories || inline ? `<section class="container case-section" id="project-overview">${isSmall ? `<article class="case-simple"><p class="eyebrow">THE IDEA</p><h2>What it does.</h2><p>${e(p.overview)}</p></article>` : `
     <div class="case-grid"><article><p class="eyebrow">THE PROJECT</p><h2>${p.group === 'selected' ? 'Project overview' : 'Project overview'}</h2><p class="case-overview">${e(p.overview)}</p><p class="case-focus">${e(p.focus)}</p></article>
     <aside aria-label="Engineering details"><p class="eyebrow">ENGINEERING DETAILS</p><ol class="engineering-list">${p.engineering.map((point,i)=>`<li><span>${String(i+1).padStart(2,'0')}</span><p>${e(point)}</p></li>`).join('')}</ol></aside></div>
     ${p.diagram?.length ? `<div class="architecture"><p class="eyebrow">${p.id === 'hitl-test-platform' ? 'THE TEST WORKFLOW' : 'SYSTEM OVERVIEW'}</p><div class="system-flow">${p.diagram.map(([title,desc],i)=>`<div class="system-node"><span>0${i+1}</span><h3>${e(title)}</h3><p>${e(desc)}</p></div>`).join('')}</div></div>` : ''}
     ${p.systemCaption ? `<p class="section-note">${e(p.systemCaption)}</p>` : ''}
-    ${p.outcome && !p.validation ? `<div class="outcome"><p class="eyebrow">CURRENT STATE</p><p>${e(p.outcome)}</p></div>` : ''}`}</section>`}
+    ${p.outcome && !p.validation ? `<div class="outcome"><p class="eyebrow">CURRENT STATE</p><p>${e(p.outcome)}</p></div>` : ''}`}</section>` : ''}
     ${deepSections}
     ${documents.length || p.documentNote ? `<section class="container docs-section" id="design-documents"><div class="docs-box"><p class="eyebrow">DESIGN DOCUMENTS</p><h2>${documents.some(doc=>doc.download) ? 'Schematic and source files' : documents.length ? 'Schematic documents' : p.documentCta ? 'Related HITL test platform' : 'Additional design information'}</h2>${p.documentNote ? `<p>${e(p.documentNote)}</p>` : ''}<div class="doc-links">${documents.map(doc=>`<a href="${e(doc.href)}" ${doc.download ? 'download' : 'target="_blank" rel="noopener noreferrer"'}>${e(doc.label.replace(/_/g,' ').replace('.pdf',''))}<span>${doc.download ? e(doc.kind || 'ZIP') + ' ↓' : 'PDF ↗'}</span></a>`).join('')}${p.documentCta ? `<a href="${e(p.documentCta.href)}">${e(p.documentCta.label)} <span>↗</span></a>` : !documents.length ? '<a href="about.html#contact">Contact <span>↗</span></a>' : ''}</div></div></section>` : ''}
     ${!p.stories ? gallerySection : ''}
-    ${next ? `<nav class="container project-related" aria-label="Related project"><span>RELATED PROJECT</span><a href="project.html?id=${encodeURIComponent(next.id)}">${e(next.title)} <span aria-hidden="true">↗</span></a></nav>` : ''}`;
+    ${next && !inline ? `<nav class="container project-related" aria-label="Related project"><span>RELATED PROJECT</span><a href="project.html?id=${encodeURIComponent(next.id)}">${e(next.title)} <span aria-hidden="true">↗</span></a></nav>` : ''}`;
   if (p.routeExplorer) {
     const routes = {
       dshot: {source:'Flight controller', mux:'4-channel DShot mux', destination:'ESC DShot inputs', protocol:'Four DShot channels', normal:['Flight-controller commands pass through.', 'The multiplexer selects the FMU’s four DShot lines for the ESC outputs.'], test:['HITL supplies the motor-command path.', 'The multiplexer selects the four HITL-generated DShot lines in place of the FMU lines. The actual waveform and test sequence come from the firmware.']},
@@ -67,30 +63,30 @@
       mag: {source:'External GPS / mag board', mux:'Magnetometer I²C mux', destination:'FMU external mag interface', protocol:'I²C SDA / SCL', normal:['Connect the external magnetometer path.', 'The original SDA and SCL lines pass from the GPS / magnetometer board through the selector. This path is separate from the FMU’s onboard magnetometer.'], test:['Select the HITL I²C branch.', 'HITL replaces the external SDA and SCL path. Sensor emulation requires firmware that matches the expected device address and register behavior.']}
     };
     let mode = 'normal';
-    const select = document.querySelector('#route-signal');
-    const modeButtons = document.querySelectorAll('[data-mode][aria-pressed]');
+    const select = scope.querySelector('#route-signal');
+    const modeButtons = scope.querySelectorAll('[data-mode][aria-pressed]');
     function updateRoute() {
       const r = routes[select.value];
-      document.querySelector('#route-original-name').textContent = r.source;
-      document.querySelector('#route-switch-name').textContent = r.mux;
-      document.querySelector('#route-destination').textContent = r.destination;
-      document.querySelector('#route-protocol').textContent = r.protocol;
-      document.querySelector('#route-title').textContent = r[mode][0];
-      document.querySelector('#route-description').textContent = r[mode][1];
-      document.querySelector('#route-state').textContent = mode==='normal' ? 'Original path selected' : 'HITL path selected';
-      document.querySelector('.route-diagram').dataset.mode = mode;
-      document.querySelector('#route-original').classList.toggle('active', mode==='normal');
-      document.querySelector('#route-generated').classList.toggle('active', mode==='test');
+      scope.querySelector('#route-original-name').textContent = r.source;
+      scope.querySelector('#route-switch-name').textContent = r.mux;
+      scope.querySelector('#route-destination').textContent = r.destination;
+      scope.querySelector('#route-protocol').textContent = r.protocol;
+      scope.querySelector('#route-title').textContent = r[mode][0];
+      scope.querySelector('#route-description').textContent = r[mode][1];
+      scope.querySelector('#route-state').textContent = mode==='normal' ? 'Original path selected' : 'HITL path selected';
+      scope.querySelector('.route-diagram').dataset.mode = mode;
+      scope.querySelector('#route-original').classList.toggle('active', mode==='normal');
+      scope.querySelector('#route-generated').classList.toggle('active', mode==='test');
       modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode===mode)));
     }
     select.addEventListener('change', updateRoute);
     modeButtons.forEach(button => button.addEventListener('click', () => { mode=button.dataset.mode; updateRoute(); }));
     updateRoute();
   }
-  const dialog = document.querySelector('#lightbox');
-  const image = document.querySelector('#lightboxImage');
-  const caption = document.querySelector('#lightboxCaption');
-  const count = document.querySelector('#lightboxCount');
+  const dialog = scope.querySelector('.lightbox');
+  const image = scope.querySelector('#lightboxImage');
+  const caption = scope.querySelector('#lightboxCaption');
+  const count = scope.querySelector('#lightboxCount');
   let current = 0;
   let opener = null;
   function show(index) {
@@ -100,7 +96,7 @@
     count.textContent = `${current+1} / ${gallery.length}`;
     if (!dialog.open) { dialog.showModal(); document.body.classList.add('no-scroll'); }
   }
-  document.querySelectorAll('.gallery-item, [data-gallery-index]').forEach(button => button.addEventListener('click', () => {
+  scope.querySelectorAll('.gallery-item, [data-gallery-index]').forEach(button => button.addEventListener('click', () => {
     opener = button; show(Number(button.dataset.galleryIndex ?? button.dataset.index));
   }));
   dialog.querySelector('.lightbox-close').addEventListener('click', () => dialog.close());
@@ -112,4 +108,17 @@
     if (event.key === 'ArrowLeft') { event.preventDefault(); show(current-1); }
     if (event.key === 'ArrowRight') { event.preventDefault(); show(current+1); }
   });
+
+  }
+  window.DEESC_RENDER_CASE = (p, mount, scope) => renderCase(p, mount, scope, true);
+  const mount = document.querySelector('#projectMount');
+  if (!mount) return;
+  const id = new URLSearchParams(location.search).get('id');
+  const p = projects.find(item => item.id === id);
+  if (!p) {
+    document.title = 'Project not found | DEESC';
+    mount.innerHTML = '<section class="container page-intro error-page"><p class="eyebrow">PROJECT NOT FOUND</p><h1>Project not<br>available.</h1><p>This project link is missing or no longer available.</p><a class="button primary" href="index.html">View selected work <span>↗</span></a></section>';
+    return;
+  }
+  renderCase(p, mount, document, false);
 })();

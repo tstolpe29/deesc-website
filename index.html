@@ -13,17 +13,18 @@
   <link rel="icon" href="assets/brand/deesc-icon.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="flight/archivo.woff2">
   <link rel="preload" as="image" href="flight/system.webp" media="(min-width:751px), (max-height:480px)">
-  <link rel="stylesheet" href="flight/field.css">
+  <link rel="stylesheet" href="flight/field.css?v=roll">
+  <link rel="stylesheet" href="flight/studio.css?v=roll">
 </head>
 <body>
 <a class="skip" href="#field-notes">Skip to project notes</a>
 <header class="mast">
   <a class="wordmark" href="#system" aria-label="DEESC home"><img src="assets/brand/deesc-wordmark-blue.png" alt="DEESC" width="151" height="39"></a>
-  <nav aria-label="Main navigation"><a class="nav-notes" href="#field-notes">Field notes</a><details class="studio-menu"><summary class="contact">Studio <span aria-hidden="true">+</span></summary><div class="menu-list"><a href="about.html">About DEESC</a><a href="agent-chat.html">Agent Chat</a><a href="mailto:thomasstolpe424@gmail.com">Get in touch</a></div></details></nav>
+  <nav aria-label="Main navigation"><a class="nav-notes" href="#field-notes">Field notes</a><details class="studio-menu"><summary class="contact">Index <span aria-hidden="true">+</span></summary><div class="menu-list"><a href="#system">Flight systems</a><a href="#field-notes">HITL notes</a><a href="#airframe-notes">Airframe notes</a><a href="#portfolio">Project archive</a><a href="#studio">About DEESC</a><a href="agent-chat.html">Agent Chat</a><a href="mailto:thomasstolpe424@gmail.com">Get in touch</a></div></details></nav>
 </header>
 <main>
   <div class="journey" id="experience">
-    <div class="anchors" aria-hidden="true"><i id="system"></i><i id="airframe"></i><i id="bench"></i></div>
+    <div class="anchors" aria-hidden="true"><i id="system"></i><i id="airframe"></i><i id="pdb"></i><i id="fc"></i><i id="esc"></i><i id="bench"></i></div>
     <div class="stage">
       <div class="world" aria-hidden="true"><div class="poster"></div><canvas id="scene"></canvas></div>
       <div class="copy-zone">
@@ -37,35 +38,85 @@
           <p class="overline"><i></i> QUADCOPTER PROTOTYPE</p>
           <h2>The <br>airframe<span>.</span></h2>
           <p class="lede">Flight sensing, power and motor control, built into a five-inch quadcopter.</p>
-          <a href="project.html?id=modular-drone-platform" class="action"><span class="scan-mark" aria-hidden="true"></span> Airframe notes</a>
+          <a href="#pdb" class="action"><span class="scan-mark" aria-hidden="true"></span> Explore the boards</a>
         </section>
         <section class="chapter" data-chapter="2" inert aria-hidden="true">
+          <p class="overline"><i></i> POWER DISTRIBUTION / PDB</p>
+          <h2>Power <br>board<span>.</span></h2>
+          <p class="lede">The battery feeds the stack here. This board distributes power and reports what the pack is delivering.</p>
+          <a href="#fc" class="action"><span class="scan-mark" aria-hidden="true"></span> Follow the stack</a>
+        </section>
+        <section class="chapter" data-chapter="3" inert aria-hidden="true">
+          <p class="overline"><i></i> FLIGHT CONTROLLER / FMU LITE</p>
+          <h2>Flight <br>control<span>.</span></h2>
+          <p class="lede">The flight controller reads motion, pressure and magnetic sensors on a single compact board.</p>
+          <a href="#esc" class="action"><span class="scan-mark" aria-hidden="true"></span> Meet the motor drive</a>
+        </section>
+        <section class="chapter" data-chapter="4" inert aria-hidden="true">
+          <p class="overline"><i></i> SINGLE-MOTOR DRIVE / ESC</p>
+          <h2>1-in-1 <br>ESC<span>.</span></h2>
+          <p class="lede">One board drives one motor. This is the single-motor revision of the drone’s speed controller.</p>
+          <a href="#bench" class="action"><span class="scan-mark" aria-hidden="true"></span> Continue to the bench</a>
+        </section>
+        <section class="chapter" data-chapter="5" inert aria-hidden="true">
           <p class="overline"><i></i> HUMAN IN THE LOOP</p>
           <h2>Test <br>bench<span>.</span></h2>
           <p class="lede">The six-layer interface that connects the drone electronics to the test bench.</p>
-          <a href="project.html?id=hitl-test-platform" class="action"><span class="scan-mark" aria-hidden="true"></span> HITL notes</a>
+          <a href="#field-notes" class="action"><span class="scan-mark" aria-hidden="true"></span> HITL notes</a>
         </section>
       </div>
       <div class="orbit-area" tabindex="0" role="group" aria-label="Rotate the hardware. Drag or use the left and right arrow keys."></div>
       <a class="callout drone-tag" href="#airframe" aria-label="Focus on the airframe"><b></b> AIRFRAME</a>
       <a class="callout board-tag" href="#bench" aria-label="Focus on the HITL board"><b></b> HITL BOARD</a>
       <div class="deck">
-        <div class="sequence"><span class="deck-label">Scene</span><nav aria-label="Flight sequence"><a href="#system" aria-current="step">System</a><a href="#airframe">Airframe</a><a href="#bench">Test bench</a></nav></div>
+        <div class="sequence"><span class="deck-label">Scene</span><nav aria-label="Flight sequence"><a href="#system" aria-current="step">System</a><a href="#airframe">Airframe</a><a href="#pdb">PDB</a><a href="#fc">FC</a><a href="#esc">ESC</a><a href="#bench">HITL</a></nav></div>
         <div class="controls"><span class="drag-tip">Drag to orbit</span><button id="motion" type="button" aria-label="Pause rotation" aria-pressed="false"><span class="pause-glyph" aria-hidden="true"></span><span class="motion-text">Pause</span></button></div>
       </div>
       <div class="progress" aria-hidden="true"><i></i></div>
     </div>
   </div>
-  <section id="field-notes" class="notes">
-    <div class="notes-heading"><div><p class="overline"><i></i> DEESC / ENGINEERING</p><h2>Field notes<span>.</span></h2></div><p>Inside the hardware, from the airframe to the bench.</p></div>
-    <div class="notes-grid">
-      <a class="note" href="project.html?id=modular-drone-platform"><div class="note-image"><img src="photo-drone-bench.webp" loading="lazy" alt="Quadcopter electronics mounted on the motor test fixture"></div><div class="note-copy"><span class="overline">IN DEVELOPMENT</span><h3>Quadcopter prototype</h3><p>Custom flight electronics, packaging and board bring-up.</p><span class="note-link">Read project notes</span></div></a>
-      <a class="note" href="project.html?id=hitl-test-platform"><div class="note-image"><img src="photo-hitl-bench.webp" loading="lazy" alt="Populated HITL board connected to bench instruments"></div><div class="note-copy"><span class="overline">ON THE BENCH</span><h3>HITL test platform</h3><p>Signal routing, interface testing and measurement capture.</p><span class="note-link">Read project notes</span></div></a>
-    </div>
+  <div id="selected-work"></div>
+  <section id="field-notes" class="reader-section" aria-label="HITL project notes">
+    <div class="reader-rail"><span>Field notes</span><a href="#bench">Orbit HITL</a><a href="#airframe-notes">Airframe notes</a></div>
+    <div class="dossier" data-case="hitl-test-platform"></div>
+  </section>
+  <section id="airframe-notes" class="reader-section" aria-label="Airframe project notes">
+    <div class="reader-rail"><span>Airframe notes</span><a href="#airframe">Orbit airframe</a><a href="#portfolio">Project archive</a></div>
+    <div class="dossier" data-case="modular-drone-platform"></div>
+  </section>
+  <section id="portfolio" class="archive" aria-label="Project archive">
+    <header class="archive-head"><p class="overline"><i></i> DEESC / PORTFOLIO</p><h2>Project archive<span>.</span></h2><p>Personal devices, client prototypes and experiments from the workbench.</p></header>
+    <div id="project-records"></div>
+  </section>
+  <section id="studio" class="studio-section">
+    <p class="overline"><i></i> ABOUT DEESC</p><h2>At the <br>workbench<span>.</span></h2>
+    <p class="studio-intro">DEESC designs, assembles and tests custom electronics, from individual boards to systems with multiple connected assemblies. Bench measurements guide the next revision of the drone and its test equipment.</p>
+    <dl class="studio-disciplines"><div><dt>Hardware</dt><dd>Schematics, PCB layout, power and sensing</dd></div><div><dt>Embedded</dt><dd>STM32, ESP32 and peripheral interfaces</dd></div><div><dt>Integration</dt><dd>Enclosures, fixtures and connected assemblies</dd></div><div><dt>Test</dt><dd>Bring-up, instrumentation and measurement logs</dd></div></dl>
+    <section id="workspace-notes" aria-labelledby="workspace-title">
+      <header class="workspace-head">
+        <div><p class="overline"><i></i> STUDIO SOFTWARE</p><h3 id="workspace-title">Agent Chat<span>.</span></h3></div>
+        <p>A private workspace where three AI agents discuss a question and one combines their replies.</p>
+      </header>
+      <ol class="workspace-flow" aria-label="How a conversation works">
+        <li><h4>Choose the voices</h4><p>Pick a model and role for each agent. You can give the same model different instructions.</p></li>
+        <li><h4>Run the discussion</h4><p>Send one message to all three. Set the number of rounds to let them respond to each other.</p></li>
+        <li><h4>Read the result</h4><p>A selected agent combines the responses. The original replies stay in the conversation for review and follow-up.</p></li>
+      </ol>
+      <div class="workspace-access">
+        <div><h4>Owner-only access</h4><p>Public registration is closed. The connected Windows PC runs the agents and must be awake and signed in.</p><a class="action" href="https://deesc-agent-chat.rightbench4.chatgpt.site" rel="nofollow">Open Agent Chat</a></div>
+        <div><h4>Models and privacy</h4><p>Use your own OpenAI, Claude or compatible API connection, or run a model through Ollama. Keys are encrypted on the PC. Provider usage fees apply.</p><p>The private host stores the conversation, including runs with a local model. Selected providers receive the message, relevant context and replies from earlier rounds. Agents generate text only. A run omits failed replies, and agreement between agents can still be wrong.</p></div>
+      </div>
+      <div class="workspace-links"><span>Optional tools</span><a href="optional-tools.html">Brief builder &amp; comparison canvas</a><a href="optional-tools.html#recorded-review">Recorded review</a></div>
+    </section>
+    <div class="studio-contact" id="contact"><p class="overline">PROJECT QUESTIONS &amp; ENGINEERING OPPORTUNITIES</p><a href="mailto:thomasstolpe424@gmail.com">thomasstolpe424@gmail.com</a><a href="https://github.com/tstolpe29">GitHub / tstolpe29</a></div>
   </section>
 </main>
-<footer><a class="wordmark" href="#system" aria-label="DEESC home"><img src="assets/brand/deesc-wordmark-blue.png" alt="DEESC" width="151" height="39"></a><a href="mailto:thomasstolpe424@gmail.com">thomasstolpe424@gmail.com</a><a href="#system">Back to system</a></footer>
-<script type="module" src="flight/experience.js"></script>
-<noscript><style>.journey{height:auto}.stage{position:relative}.deck,.nav-notes,.action,.orbit-area{display:none}</style></noscript>
+<footer><a class="wordmark" href="#system" aria-label="DEESC home"><img src="assets/brand/deesc-wordmark-blue.png" alt="DEESC" width="151" height="39"></a><p>Keep scrolling to fly through again.</p><a href="#system">Return to opening</a></footer>
+<div class="loop-tail" aria-hidden="true"></div>
+<template id="gallery-dialog"><dialog class="lightbox" aria-label="Project image viewer"><div class="lightbox-toolbar"><span id="lightboxCount"></span><button class="lightbox-close" aria-label="Close image viewer">Close ×</button></div><div class="lightbox-body"><button class="lightbox-prev" aria-label="Previous image">‹</button><figure><img id="lightboxImage" alt=""><figcaption id="lightboxCaption"></figcaption></figure><button class="lightbox-next" aria-label="Next image">›</button></div></dialog></template>
+<noscript><div class="static-index"><a href="project.html?id=hitl-test-platform">HITL project notes</a> · <a href="project.html?id=modular-drone-platform">Airframe project notes</a> · <a href="people.html">Personal devices</a> · <a href="projects.html">Other projects</a></div></noscript>
+<script src="projects-data.js"></script><script src="project.js?v=roll"></script><script src="flight/reader.js?v=roll"></script>
+<script type="module" src="flight/experience.js?v=roll"></script>
+<noscript><style>.journey{height:auto}.stage{position:relative}.deck,.nav-notes,.action,.orbit-area,.loop-tail,.reader-section,.archive{display:none}.static-index{padding:24px var(--pad)}</style></noscript>
 </body>
 </html>
