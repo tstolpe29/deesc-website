@@ -1,0 +1,11 @@
+{
+  "name": "deesc-flight-scene",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild experience.js --bundle --splitting --format=esm --target=es2022 --minify --outdir=../flight --chunk-names=viewer --legal-comments=eof"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.10" }
+}

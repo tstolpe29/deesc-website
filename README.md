@@ -14,7 +14,7 @@ Electronics and embedded-systems portfolio, hosted at https://deescproto.com.
 
 ## Editing
 
-This is a static site with no build step or server dependencies. Shared project records are in `projects-data.js`; the listing pages contain their own HTML for immediate loading. Update both when changing a project summary. Shared styling is in `styles.css`.
+GitHub Pages serves the checked-in static files. The home page renders two CAD-derived display models with Three.js. Its editable scene code lives in `flight-src/`. After editing it, run `npm ci` and `npm run build` in that directory to regenerate the browser bundles in `flight/`. The six WebP stills provide corresponding desktop and mobile views when WebGL is unavailable. Shared project records are in `projects-data.js`; the listing pages contain their own HTML for immediate loading. Update both when changing a project summary. Shared styling is in `styles.css`.
 
 Keep `CNAME` unchanged to preserve the custom domain. Root-level `photo-*.webp` files are optimized portfolio photos. The original galleries and engineering documents remain in `assets/`.
 
