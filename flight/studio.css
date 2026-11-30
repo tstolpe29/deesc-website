@@ -1,8 +1,7 @@
 /* The archive and studio read as one continuous page below the flight scene. */
 .archive,
 .studio-section,
-#workspace-notes,
-.studio-contact {
+#workspace-notes {
   scroll-margin-top: clamp(70px, 10vh, 100px);
 }
 .archive-head,
@@ -96,7 +95,7 @@
   max-width: 22ch;
 }
 #workspace-notes {
-  margin: clamp(3.8rem, 8vw, 8rem) 0;
+  margin: clamp(3.8rem, 8vw, 8rem) 0 0;
   padding-top: clamp(2.5rem, 5vw, 5rem);
   border-top: 1px solid var(--edge);
 }
@@ -168,36 +167,28 @@
   align-items: baseline;
 }
 .workspace-links a,
-.studio-contact > a:last-child,
-body > footer > a:last-child {
+body > footer > a:last-of-type {
   text-decoration: underline;
   text-decoration-color: #698061;
   text-underline-offset: 0.25em;
 }
 .workspace-links a:hover,
-.studio-contact a:hover,
 body > footer a:hover {
   color: var(--lime);
-}
-.studio-contact {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-}
-.studio-contact > .overline {
-  margin: 0;
-}
-.studio-contact a[href^="mailto:"] {
-  font-size: clamp(1.35rem, 4.5vw, 4.25rem);
-  line-height: 1.1;
-  letter-spacing: -0.055em;
-  overflow-wrap: anywhere;
 }
 body > footer {
   background: #0a0f0a;
 }
 body > footer p {
   color: var(--dim);
+}
+/* The email address is the last line of the page, in small type. A jump to
+   #contact rests the footer on the bottom edge of the window. */
+body > footer .footer-mail {
+  flex: 0 0 100%;
+  font: 400 0.75rem/1.5 var(--mono);
+  scroll-margin-top: calc(100vh - 2.9rem);
+  scroll-margin-top: calc(100dvh - 2.9rem);
 }
 @media (max-width: 720px) {
   .archive-head {

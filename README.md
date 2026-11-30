@@ -53,3 +53,7 @@ packages; the designer's and checker's names remain. `project.js` renders a docu
 ## November 27, 2026 update
 
 The whole site now uses the warm light look first made for the Agent Chat page: cream background, near-black text, pill navigation and buttons, rounded photos and cards. The four shared stylesheets (`styles.css`, `case-study.css`, `decision-base.css`, `decision-canvas.css`) were converted colour by colour according to use (text, surface, line); each ends with a short "Warm light theme" block that shapes the components. Areas drawn over photographs (the home page hero, photo captions, the photo viewer) stay dark on purpose so pictures and their labels remain readable. The name shown on the pages is DEESC, and the tab icon is `assets/brand/deesc-icon.png`.
+
+## November 29, 2026 update
+
+The email address now appears once on each page, in small type as the last line of the footer. The large contact blocks are removed: the home page's contact section, the "Get in touch" footer block on the other pages, and the email entry in the About page's contact panel. On the home page, the menu's "Get in touch" link and any `about.html#contact` link jump to that footer line (`id="contact"`).
