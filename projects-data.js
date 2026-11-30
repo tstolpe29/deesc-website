@@ -286,6 +286,250 @@ window.DEESC_PROJECTS = [
     "outcome": ""
   },
   {
+    "id": "aeris-speed-platform",
+    "number": "03",
+    "category": "Selected Work",
+    "group": "selected",
+    "title": "AERIS-5 Speed / Rev B",
+    "subtitle": "A bullet-shaped 6S quadcopter and handheld remote, developed as one editable electronics and mechanical design package.",
+    "hero": "flight/aeris-detail.webp",
+    "heroImage": "flight/aeris-detail.webp",
+    "heroFit": "contain",
+    "heroAlt": "CAD rendering of the AERIS-5 Speed Rev B pusher quadcopter with its bullet fuselage and stationary motor fairings",
+    "tags": [
+      "6S / 5.25-inch",
+      "4 KiCad boards",
+      "Airframe + remote",
+      "Parametric CAD"
+    ],
+    "status": "Engineering prototype design · not built or flight-tested",
+    "overview": "AERIS combines a 240 mm quadcopter, a compact handset and four native KiCad projects. The aircraft uses inverted motors below a carbon frame, a removable printed fuselage and a metal battery cage. STEP, STL and DXF files, per-board BOMs, assembly drawings and a pin-numbered wiring guide document how the pieces fit together.",
+    "focus": "The design work centers on the interfaces: supporting the battery, keeping fasteners clear of the cells, routing heavy power leads through a narrow body, and matching the radio, flight-controller and motor-drive connections. The 180 km/h development target is unverified; the package is ready for engineering review, with fabrication and bench qualification still ahead.",
+    "engineering": [
+      "Structure: 240 mm motor diagonal, 86 mm fuselage diameter, 6 mm carbon frame, aluminum cage and replaceable printed shells and fairings.",
+      "Propulsion: four V2808 1300 KV motors, matched APC 5.25 × 8 propellers and a 6S 1800 mAh battery. The power path has a 60 A development budget to qualify.",
+      "Controls: Hall gimbals and ARM/MODE switches feed the custom handset PCB; purchased RadioMaster modules provide the radio link.",
+      "Design record: routed KiCad boards, local libraries, connector maps, reproducible calculations, mechanical source and retained verification reports."
+    ],
+    "facts": [
+      [
+        "Design target",
+        "180 km/h · unverified"
+      ],
+      [
+        "PCB projects",
+        "4 native KiCad designs"
+      ],
+      [
+        "Estimated mass",
+        "1.38 kg · CAD model"
+      ]
+    ],
+    "diagram": [
+      [
+        "Handset",
+        "Gimbals → CRSF transmitter"
+      ],
+      [
+        "Receiver carrier",
+        "Radio module → flight controller"
+      ],
+      [
+        "Flight controller",
+        "Motion sensing → DShot commands"
+      ],
+      [
+        "4-in-1 ESC",
+        "Battery power → four motors"
+      ]
+    ],
+    "systemCaption": "Command flow through the four PCB roles. The aircraft and handset use separate batteries; the transmitter and receiver RF modules are purchased assemblies.",
+    "hardwareTitle": "Four boards, defined interfaces",
+    "hardwareIntro": "The flight controller and ESC adapt licensed OpenDrone hardware. The handset PCB and receiver carrier are original AERIS designs; they interface with commercial radio modules.",
+    "hardware": [
+      {
+        "id": "aeris-fc",
+        "index": "01",
+        "title": "Flight controller",
+        "role": "Sensing & motor commands",
+        "image": "flight/aeris-fc-detail.webp",
+        "alt": "CAD rendering of the AERIS OpenFC-Lite flight-controller derivative",
+        "caption": "PCB CAD view · OpenFC-Lite derivative",
+        "body": "An RP2354B controller and BMI270 inertial sensor form the flight-control core. The board connects the receiver, four motor-command channels and analog FPV system.",
+        "details": [
+          "Six-layer KiCad design with 30.5 mm stack mounts",
+          "8-pin ESC interface and 4-pin receiver interface",
+          "Adapted from OpenDrone OpenFC-Lite; electrical-rule exceptions and DFM findings remain documented"
+        ]
+      },
+      {
+        "id": "aeris-esc",
+        "index": "02",
+        "title": "4-in-1 ESC",
+        "role": "Three-phase motor switching",
+        "image": "flight/aeris-esc-detail.webp",
+        "alt": "CAD rendering of the AERIS OpenESC-30x30 four-channel ESC derivative",
+        "caption": "PCB CAD view · OpenESC-30x30 derivative",
+        "body": "Four AT32F421 controllers drive four three-phase bridges. The integration adds the battery harness, bulk capacitor and an explicit current-sense interface to the flight controller.",
+        "details": [
+          "Six-layer board; four DShot inputs and battery-current feedback",
+          "Schematic and PCB capacitor banks reconciled; per-part BOM and fabrication-review exports included",
+          "Adapted from OpenDrone OpenESC-30x30; ESC runtime and thermal/current qualification remain open"
+        ]
+      },
+      {
+        "id": "aeris-tx",
+        "index": "03",
+        "title": "Handset PCB",
+        "role": "Pilot inputs & radio interface",
+        "image": "flight/aeris-tx-detail.webp",
+        "alt": "CAD rendering of the original AERIS handheld-controller PCB",
+        "caption": "PCB CAD view · original AERIS design",
+        "body": "An ATmega328P reads four analog gimbal axes and the pilot switches, then supplies a tri-state CRSF interface to the purchased Ranger Nano transmitter module.",
+        "details": [
+          "60 × 70 mm board; 3.3 V logic and 7.3728 MHz clock",
+          "Separate switched and fused 2S power branches for logic and RF module",
+          "Firmware compiles; calibration, framing and physical failsafe behavior still need bench tests"
+        ]
+      },
+      {
+        "id": "aeris-rx",
+        "index": "04",
+        "title": "Receiver carrier",
+        "role": "Radio-to-flight-controller connection",
+        "image": "flight/aeris-rx-detail.webp",
+        "alt": "CAD rendering of the original AERIS receiver carrier PCB",
+        "caption": "PCB CAD view · original AERIS design",
+        "body": "The small carrier connects a purchased RP1 receiver to the flight controller, with the UART transmit/receive crossing defined on the board.",
+        "details": [
+          "28 × 24 mm board with 20 mm mounting pattern",
+          "5 V, ground and two 3.3 V UART signals on a four-pin harness",
+          "Carrier source is included; the commercial receiver’s RF circuitry is not reproduced"
+        ]
+      }
+    ],
+    "paths": [
+      {
+        "label": "Aircraft power",
+        "nodes": [
+          "6S battery",
+          "AS150 + 8 AWG harness",
+          "ESC / FC regulation",
+          "Motors + avionics"
+        ]
+      },
+      {
+        "label": "Pilot command",
+        "nodes": [
+          "Gimbals + switches",
+          "Handset → Ranger Nano",
+          "RP1 → carrier",
+          "FC → four DShot channels"
+        ]
+      }
+    ],
+    "pathsNote": "The 60 A budget is a design condition to test, not a measured continuous rating or an implemented current limiter.",
+    "validationTitle": "What the design checks establish",
+    "validationIntro": "These results come from CAD and software checks. They do not substitute for fabricated hardware, motor tests or flight evidence.",
+    "validation": [
+      {
+        "label": "PACKAGING",
+        "title": "Nominal geometry checked",
+        "body": "The 31 part designs and reserved assemblies have no reported part or prop-sweep intersections. The representative main-wire route keeps 24 mm bends and at least 1.96 mm to the shell.",
+        "scope": "Modeled geometry; actual fit and material strength unverified"
+      },
+      {
+        "label": "ELECTRONICS",
+        "title": "Reports retained with the source",
+        "body": "All four boards are routed. Handset and receiver-carrier checks are clean under the recorded rules; the flight controller and ESC retain documented rule exceptions and DFM findings.",
+        "scope": "No physical PCB validation or production release"
+      },
+      {
+        "label": "PERFORMANCE",
+        "title": "A target with explicit assumptions",
+        "body": "At the estimated 1.38 kg mass, one 180 km/h screening case gives about 51 A. A higher assumed drag area pushes it above 60 A. Actual drag, efficiency and attainable speed remain unknown.",
+        "scope": "Reproducible analytical screen; no measured speed claim"
+      }
+    ],
+    "outcome": "The editable design package and integration checks are complete for review. Next work is fabrication review, received-part fit checks, a qualified ESC runtime, and instrumented power, control and thermal tests before flight development.",
+    "galleryTitle": "CAD and PCB design views",
+    "galleryEyebrow": "DESIGN VIEWS",
+    "gallery": [
+      {
+        "src": "flight/aeris-detail.webp",
+        "caption": "Aircraft CAD assembly: bullet fuselage, pusher motors and stationary fairings."
+      },
+      {
+        "src": "flight/aeris-remote-detail.webp",
+        "caption": "Handset CAD assembly with gimbals, switches and external radio-module cradle."
+      },
+      {
+        "src": "flight/aeris-fc-detail.webp",
+        "caption": "Flight-controller PCB CAD render, adapted from OpenDrone OpenFC-Lite."
+      },
+      {
+        "src": "flight/aeris-esc-detail.webp",
+        "caption": "Four-in-one ESC PCB CAD render, adapted from OpenDrone OpenESC-30x30."
+      },
+      {
+        "src": "flight/aeris-tx-detail.webp",
+        "caption": "Original AERIS handset PCB CAD render."
+      },
+      {
+        "src": "flight/aeris-rx-detail.webp",
+        "caption": "Original AERIS receiver-carrier PCB CAD render."
+      }
+    ],
+    "documentsTitle": "Drawings, BOMs and editable source",
+    "documentNote": "Engineering-review files, not a manufacturing or flight release. OpenFC-Lite and OpenESC-30x30 derivatives retain CERN-OHL-S-2.0 attribution. Original AERIS handset, carrier and mechanical designs use CERN-OHL-P-2.0. The downloads include provenance, license notices, changes and verification limits. To rebuild the full assemblies, extract the electronics and mechanical ZIPs into the same parent folder so their AERIS-5 directories merge.",
+    "documents": [
+      {
+        "label": "Design and wiring guide",
+        "href": "assets/docs/AERIS5-design-and-wiring-guide.pdf",
+        "download": true,
+        "kind": "PDF"
+      },
+      {
+        "label": "Assembly and part drawings",
+        "href": "assets/docs/AERIS5-assembly-drawings.pdf",
+        "download": true,
+        "kind": "PDF"
+      },
+      {
+        "label": "System, mechanical and PCB BOMs",
+        "href": "assets/downloads/AERIS5-RevB-BOMs.zip",
+        "download": true,
+        "kind": "ZIP"
+      },
+      {
+        "label": "Four KiCad projects and firmware",
+        "href": "assets/downloads/AERIS5-RevB-electronics.zip",
+        "download": true,
+        "kind": "ZIP"
+      },
+      {
+        "label": "STEP, STL, DXF and parametric source",
+        "href": "assets/downloads/AERIS5-RevB-mechanical.zip",
+        "download": true,
+        "kind": "ZIP"
+      }
+    ],
+    "sourceCredits": [
+      {
+        "label": "OpenDrone / OpenFC-Lite",
+        "href": "https://github.com/OpenDrone-hw/OpenFC-Lite",
+        "note": "Upstream flight-controller hardware. The AERIS download records its pinned revision and modifications."
+      },
+      {
+        "label": "OpenDrone / OpenESC-30x30",
+        "href": "https://github.com/OpenDrone-hw/OpenESC-30x30",
+        "note": "Upstream four-channel ESC hardware. Attribution and source obligations are retained; no endorsement is implied."
+      }
+    ],
+    "prev": "modular-drone-platform",
+    "next": "hitl-test-platform"
+  },
+  {
     "id": "modular-drone-platform",
     "number": "01",
     "category": "Selected Work",

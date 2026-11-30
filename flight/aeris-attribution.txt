@@ -1,0 +1,65 @@
+AERIS-5 SPEED REV B | WEB ASSET PROVENANCE
+
+These normalized display meshes are derived from the completed AERIS-5 Rev B
+engineering package dated2026-11-29. Original KiCad, STEP and parametric CadQuery
+source files were read without modifying that package. These GLBs are presentation
+assets, not manufacturing or flight-qualified models.
+
+SOURCE FILES
+- aeris.glb:02_mechanical/STEP/AERIS5_drone_assembly.step
+- aeris-remote.glb:02_mechanical/STEP/AERIS5_remote_assembly.step
+- aeris-fc.glb:01_electronics/flight_controller/exports/flight_controller.step
+- aeris-esc.glb:01_electronics/esc/exports/esc_assembly.step
+- aeris-tx.glb:01_electronics/remote/remote.step
+- aeris-rx.glb:01_electronics/receiver_carrier/receiver_carrier.step
+Exact source and web-asset hashes, bounds, mesh counts and omitted object names
+are recorded in aeris-assets.json. The native modified source is the AERIS-5
+Rev B design package; the web meshes do not replace that source package.
+
+CONVERSION
+CAD coordinates(X,Y,Z) map to web(X,Z,-Y), a rigid right-handed rotation.
+Models are centered on their complete bounding boxes and uniformly scaled:
+aircraft maximum span4, other models maximum span2. The aircraft nose and the
+board component-side normals point+Y. Native STEP part/face colors are retained,
+with the required sRGB-to-linear conversion for glTF baseColorFactor. Metallic
+and roughness values are presentational estimates, not measured finish data.
+Meshes are grouped by material to reduce browser draw calls. STEP tessellation
+uses CadQuery relative-deflection settings0.045 for boards,0.10 for handset
+and0.13 for aircraft, with0.42 rad angular tolerance. These display meshes
+have no fabrication tolerance.
+
+Aircraft rotor sweep reservations are omitted. Fully hidden PCB assemblies and
+selected enclosed purchased-component reservation shapes are omitted from the
+assembled display meshes. The four rotating two-blade propeller shapes are
+original lightweight visual approximations only: they are NOT APC blade CAD,
+not verified aerodynamics, and must never be used to manufacture propellers.
+Their radius and hub placement follow the package's5.25-inch envelope. Rotor_M#
+groups permit illustrative animation; displayed motion does not represent RPM.
+Purchased motors, camera, RF module and gimbals retain the simplified reservation
+geometry present in the engineering package; these are not supplier-certified
+surface models. Dedicated PCB GLBs retain their available component geometry.
+
+LICENSES AND ATTRIBUTION
+Original AERIS mechanical CAD, handset carrier PCB and receiver carrier PCB:
+CERN-OHL-P-2.0. Full text:aeris-license-cern-ohl-p-2.0.txt.
+Original lightweight web propeller visuals/conversion script:CERN-OHL-P-2.0.
+
+Flight controller derives from OpenDrone-hw/OpenFC-Lite revision3.3:
+https://github.com/OpenDrone-hw/OpenFC-Lite
+Commit27c1db5e69e91a8fbd7c6e1ff875f7c21e328ef5.
+ESC derives from OpenDrone-hw/OpenESC-30x30:
+https://github.com/OpenDrone-hw/OpenESC-30x30
+Commit130d0de80e5ca7becddd23ddc86ff146641e7e90.
+Maintainer:@Just4Stan / OpenDrone by Incutec.
+Shared library:https://github.com/OpenDrone-hw/KiCad-Library
+Commita0173b7d0da858393d75821ce3bcb744eac48778.
+These hardware derivatives retain CERN-OHL-S-2.0. Full text:
+aeris-license-cern-ohl-s-2.0.txt. Native AERIS modifications and review findings
+are documented in the engineering package. Upstream names identify sources;
+no upstream endorsement of AERIS or this website is implied.
+
+Standard KiCad library/model contributions retain their corresponding licenses:
+https://www.kicad.org/libraries/license/
+No proprietary RF module internals or firmware are reproduced in these assets.
+Manufacturer names identify selected purchased parts; their product performance
+and dimensional claims are not validation of this prototype.

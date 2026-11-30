@@ -116,8 +116,8 @@ footer a:hover {
 }
 .journey {
   position: relative;
-  height: 600vh;
-  height: 600svh;
+  height: 1200vh;
+  height: 1200svh;
 }
 .anchors {
   position: absolute;
@@ -166,7 +166,7 @@ footer a:hover {
   z-index: -2;
 }
 .poster {
-  background: url(system.webp) center/cover no-repeat;
+  background: url(system-aeris.webp) center/cover no-repeat;
   opacity: 1;
 }
 .stage[data-chapter="1"] .poster {
@@ -427,7 +427,7 @@ p {
 }
 .progress i {
   display: block;
-  width: calc(100% / 6);
+  width: calc(100% / 12);
   height: 100%;
   background: #b8e85e;
   transform-origin: left;
@@ -666,7 +666,7 @@ footer {
 }
 @media (max-width: 750px) and (min-height: 481px) {
   .poster {
-    background-image: url(system-mobile.webp);
+    background-image: url(system-aeris-mobile.webp);
   }
   .stage[data-chapter="1"] .poster {
     background-image: url(airframe-mobile.webp);
@@ -918,4 +918,28 @@ footer {
   .chapter h1, .chapter h2 { font-size: min(8vw, 13vh); }
   .chapter .overline { margin-bottom: 8px; }
   .chapter .lede { margin: 7px 0 10px; line-height: 1.27; }
+}
+
+/* The expanded tour keeps all scenes reachable without crowding the deck. */
+.deck { gap: clamp(12px, 2vw, 32px); }
+.sequence { min-width: 0; flex: 1; gap: 18px; }
+.sequence nav { min-width: 0; gap: clamp(14px, 1.7vw, 28px); overflow-x: auto; scrollbar-width: thin; scrollbar-color: #536848 transparent; padding: 8px 4px; overscroll-behavior-x: contain; }
+.sequence a { flex: 0 0 auto; white-space: nowrap; min-height: 32px; }
+.controls { flex: 0 0 auto; }
+@media (max-width: 1350px) { .drag-tip, .deck-label { display: none; } }
+.stage[data-shot="aeris"] .poster { background-image: url(aeris.webp); }
+.stage[data-shot="aeris-fc"] .poster { background-image: url(aeris-fc.webp); }
+.stage[data-shot="aeris-esc"] .poster { background-image: url(aeris-esc.webp); }
+.stage[data-shot="aeris-remote"] .poster { background-image: url(aeris-remote.webp); }
+.stage[data-shot="aeris-tx"] .poster { background-image: url(aeris-tx.webp); }
+.stage[data-shot="aeris-rx"] .poster { background-image: url(aeris-rx.webp); }
+@media (max-width: 750px) and (min-height: 481px) {
+  .sequence nav { justify-content: flex-start; gap: 19px; padding: 4px; }
+  .sequence a { font-size: 0.8rem; }
+  .stage[data-shot="aeris"] .poster { background-image: url(aeris-mobile.webp); }
+  .stage[data-shot="aeris-fc"] .poster { background-image: url(aeris-fc-mobile.webp); }
+  .stage[data-shot="aeris-esc"] .poster { background-image: url(aeris-esc-mobile.webp); }
+  .stage[data-shot="aeris-remote"] .poster { background-image: url(aeris-remote-mobile.webp); }
+  .stage[data-shot="aeris-tx"] .poster { background-image: url(aeris-tx-mobile.webp); }
+  .stage[data-shot="aeris-rx"] .poster { background-image: url(aeris-rx-mobile.webp); }
 }

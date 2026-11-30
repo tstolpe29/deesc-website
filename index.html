@@ -5,33 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080c09">
   <title>Flight Systems — DEESC</title>
-  <meta name="description" content="Explore DEESC’s custom quadcopter and Human-in-the-Loop test board in an interactive flight systems study.">
+  <meta name="description" content="Explore DEESC’s quadcopter, HITL test board and AERIS speed-drone prototype, with floating CAD models and a scroll through their electronics.">
   <link rel="canonical" href="https://deescproto.com/">
   <meta property="og:title" content="Flight Systems — DEESC">
-  <meta property="og:description" content="A custom quadcopter and the bench behind it. An interactive hardware study by DEESC.">
-  <meta property="og:image" content="https://deescproto.com/flight/system.webp">
+  <meta property="og:description" content="Two aircraft, a test bench and the electronics inside. An interactive hardware study by DEESC.">
+  <meta property="og:image" content="https://deescproto.com/flight/system-aeris.webp">
   <link rel="icon" href="assets/brand/deesc-icon.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="flight/archivo.woff2">
-  <link rel="preload" as="image" href="flight/system.webp" media="(min-width:751px), (max-height:480px)">
-  <link rel="stylesheet" href="flight/field.css?v=roll">
+  <link rel="preload" as="image" href="flight/system-aeris.webp" media="(min-width:751px), (max-height:480px)">
+  <link rel="stylesheet" href="flight/field.css?v=aeris">
   <link rel="stylesheet" href="flight/studio.css?v=mail">
 </head>
 <body>
 <a class="skip" href="#field-notes">Skip to project notes</a>
 <header class="mast">
   <a class="wordmark" href="#system" aria-label="DEESC home"><img src="assets/brand/deesc-wordmark-blue.png" alt="DEESC" width="151" height="39"></a>
-  <nav aria-label="Main navigation"><a class="nav-notes" href="#field-notes">Field notes</a><details class="studio-menu"><summary class="contact">Index <span aria-hidden="true">+</span></summary><div class="menu-list"><a href="#system">Flight systems</a><a href="#field-notes">HITL notes</a><a href="#airframe-notes">Airframe notes</a><a href="#portfolio">Project archive</a><a href="#studio">About DEESC</a><a href="agent-chat.html">Agent Chat</a><a href="#contact">Get in touch</a></div></details></nav>
+  <nav aria-label="Main navigation"><a class="nav-notes" href="#field-notes">Field notes</a><details class="studio-menu"><summary class="contact">Index <span aria-hidden="true">+</span></summary><div class="menu-list"><a href="#system">Flight systems</a><a href="#field-notes">HITL notes</a><a href="#airframe-notes">Airframe notes</a><a href="#aeris-notes">AERIS notes</a><a href="#portfolio">Project archive</a><a href="#studio">About DEESC</a><a href="agent-chat.html">Agent Chat</a><a href="#contact">Get in touch</a></div></details></nav>
 </header>
 <main>
   <div class="journey" id="experience">
-    <div class="anchors" aria-hidden="true"><i id="system"></i><i id="airframe"></i><i id="pdb"></i><i id="fc"></i><i id="esc"></i><i id="bench"></i></div>
+    <div class="anchors" aria-hidden="true"><i id="system"></i><i id="airframe"></i><i id="pdb"></i><i id="fc"></i><i id="esc"></i><i id="bench"></i><i id="aeris"></i><i id="aeris-fc"></i><i id="aeris-esc"></i><i id="aeris-remote"></i><i id="aeris-tx"></i><i id="aeris-rx"></i></div>
     <div class="stage">
       <div class="world" aria-hidden="true"><div class="poster"></div><canvas id="scene"></canvas></div>
       <div class="copy-zone">
         <section class="chapter active" data-chapter="0">
-          <p class="overline"><i></i> DRONE × HITL</p>
+          <p class="overline"><i></i> DRONE × HITL × AERIS</p>
           <h1>Flight <br>systems<span>.</span></h1>
-          <p class="lede">A custom quadcopter and the board that puts its electronics to the test.</p>
+          <p class="lede">Two aircraft, one test bench. Explore the quadcopter, HITL board and new AERIS speed-drone design.</p>
           <a href="#airframe" class="action"><span class="scan-mark" aria-hidden="true"></span> Explore the hardware</a>
         </section>
         <section class="chapter" data-chapter="1" inert aria-hidden="true">
@@ -62,14 +62,51 @@
           <p class="overline"><i></i> HUMAN IN THE LOOP</p>
           <h2>Test <br>bench<span>.</span></h2>
           <p class="lede">The six-layer interface that connects the drone electronics to the test bench.</p>
-          <a href="#field-notes" class="action"><span class="scan-mark" aria-hidden="true"></span> HITL notes</a>
+          <a href="#aeris" class="action"><span class="scan-mark" aria-hidden="true"></span> Meet AERIS</a>
+        </section>
+        <section class="chapter" data-chapter="6" inert aria-hidden="true">
+          <p class="overline"><i></i> AERIS / SPEED-DRONE PROTOTYPE</p>
+          <h2>Built for <br>speed<span>.</span></h2>
+          <p class="lede">A streamlined 6S airframe, four custom PCB projects and a matching remote. The design is complete enough to inspect; flight performance is still unverified.</p>
+          <a href="#aeris-fc" class="action"><span class="scan-mark" aria-hidden="true"></span> Inside the flight stack</a>
+        </section>
+        <section class="chapter" data-chapter="7" inert aria-hidden="true">
+          <p class="overline"><i></i> AERIS / FLIGHT CONTROLLER</p>
+          <h2>Sense. <br>Control<span>.</span></h2>
+          <p class="lede">A six-layer RP2354B controller with BMI270 motion sensing. Adapted from OpenDrone OpenFC-Lite, with source files and review findings included.</p>
+          <a href="#aeris-esc" class="action"><span class="scan-mark" aria-hidden="true"></span> Follow the motor drive</a>
+        </section>
+        <section class="chapter" data-chapter="8" inert aria-hidden="true">
+          <p class="overline"><i></i> AERIS / FOUR-MOTOR DRIVE</p>
+          <h2>Four <br>channels<span>.</span></h2>
+          <p class="lede">A compact 4-in-1 ESC based on OpenDrone OpenESC. Board layout and BOM are available; firmware qualification and load testing remain ahead.</p>
+          <a href="#aeris-remote" class="action"><span class="scan-mark" aria-hidden="true"></span> Pick up the remote</a>
+        </section>
+        <section class="chapter" data-chapter="9" inert aria-hidden="true">
+          <p class="overline"><i></i> AERIS / HANDHELD CONTROLLER</p>
+          <h2>In your <br>hands<span>.</span></h2>
+          <p class="lede">A printed handset with Hall gimbals, physical arm and mode switches, and a commercial ExpressLRS radio module.</p>
+          <a href="#aeris-tx" class="action"><span class="scan-mark" aria-hidden="true"></span> Inside the handset</a>
+        </section>
+        <section class="chapter" data-chapter="10" inert aria-hidden="true">
+          <p class="overline"><i></i> AERIS / REMOTE MAINBOARD</p>
+          <h2>Pilot <br>input<span>.</span></h2>
+          <p class="lede">The custom ATmega328P board reads the controls and sends CRSF channel data to the radio module. Firmware includes calibration and startup arming guards.</p>
+          <a href="#aeris-rx" class="action"><span class="scan-mark" aria-hidden="true"></span> Follow the radio link</a>
+        </section>
+        <section class="chapter" data-chapter="11" inert aria-hidden="true">
+          <p class="overline"><i></i> AERIS / RECEIVER CARRIER</p>
+          <h2>Back to <br>the aircraft<span>.</span></h2>
+          <p class="lede">A compact carrier connects the commercial RP1 V2 receiver to the flight controller, with local filtering and series protection on the UART lines.</p>
+          <a href="#aeris-notes" class="action"><span class="scan-mark" aria-hidden="true"></span> Design files & build notes</a>
         </section>
       </div>
       <div class="orbit-area" tabindex="0" role="group" aria-label="Rotate the hardware. Drag or use the left and right arrow keys."></div>
       <a class="callout drone-tag" href="#airframe" aria-label="Focus on the airframe"><b></b> AIRFRAME</a>
       <a class="callout board-tag" href="#bench" aria-label="Focus on the HITL board"><b></b> HITL BOARD</a>
+      <a class="callout aeris-tag" href="#aeris" aria-label="Focus on AERIS"><b></b> AERIS</a>
       <div class="deck">
-        <div class="sequence"><span class="deck-label">Scene</span><nav aria-label="Flight sequence"><a href="#system" aria-current="step">System</a><a href="#airframe">Airframe</a><a href="#pdb">PDB</a><a href="#fc">FC</a><a href="#esc">ESC</a><a href="#bench">HITL</a></nav></div>
+        <div class="sequence"><span class="deck-label">Scene</span><nav aria-label="Flight sequence"><a href="#system" aria-current="step">System</a><a href="#airframe">Airframe</a><a href="#pdb">PDB</a><a href="#fc">FC</a><a href="#esc">ESC</a><a href="#bench">HITL</a><a href="#aeris">AERIS</a><a href="#aeris-fc">A-FC</a><a href="#aeris-esc">4-in-1</a><a href="#aeris-remote">Remote</a><a href="#aeris-tx">TX PCB</a><a href="#aeris-rx">RX PCB</a></nav></div>
         <div class="controls"><span class="drag-tip">Drag to orbit</span><button id="motion" type="button" aria-label="Pause rotation" aria-pressed="false"><span class="pause-glyph" aria-hidden="true"></span><span class="motion-text">Pause</span></button></div>
       </div>
       <div class="progress" aria-hidden="true"><i></i></div>
@@ -81,8 +118,12 @@
     <div class="dossier" data-case="hitl-test-platform"></div>
   </section>
   <section id="airframe-notes" class="reader-section" aria-label="Airframe project notes">
-    <div class="reader-rail"><span>Airframe notes</span><a href="#airframe">Orbit airframe</a><a href="#portfolio">Project archive</a></div>
+    <div class="reader-rail"><span>Airframe notes</span><a href="#airframe">Orbit airframe</a><a href="#aeris-notes">AERIS notes</a></div>
     <div class="dossier" data-case="modular-drone-platform"></div>
+  </section>
+  <section id="aeris-notes" class="reader-section" aria-label="AERIS speed-drone project notes">
+    <div class="reader-rail"><span>AERIS notes</span><a href="#aeris">Orbit AERIS</a><a href="#aeris-remote">Orbit remote</a><a href="#portfolio">Project archive</a></div>
+    <div class="dossier" data-case="aeris-speed-platform"></div>
   </section>
   <section id="portfolio" class="archive" aria-label="Project archive">
     <header class="archive-head"><p class="overline"><i></i> DEESC / PORTFOLIO</p><h2>Project archive<span>.</span></h2><p>Personal devices, client prototypes and experiments from the workbench.</p></header>
@@ -113,9 +154,9 @@
 <footer><a class="wordmark" href="#system" aria-label="DEESC home"><img src="assets/brand/deesc-wordmark-blue.png" alt="DEESC" width="151" height="39"></a><p>Keep scrolling to fly through again.</p><a href="#system">Return to opening</a><p class="footer-mail" id="contact"><a href="mailto:thomasstolpe424@gmail.com">thomasstolpe424@gmail.com</a></p></footer>
 <div class="loop-tail" aria-hidden="true"></div>
 <template id="gallery-dialog"><dialog class="lightbox" aria-label="Project image viewer"><div class="lightbox-toolbar"><span id="lightboxCount"></span><button class="lightbox-close" aria-label="Close image viewer">Close ×</button></div><div class="lightbox-body"><button class="lightbox-prev" aria-label="Previous image">‹</button><figure><img id="lightboxImage" alt=""><figcaption id="lightboxCaption"></figcaption></figure><button class="lightbox-next" aria-label="Next image">›</button></div></dialog></template>
-<noscript><div class="static-index"><a href="project.html?id=hitl-test-platform">HITL project notes</a> · <a href="project.html?id=modular-drone-platform">Airframe project notes</a> · <a href="people.html">Personal devices</a> · <a href="projects.html">Other projects</a></div></noscript>
-<script src="projects-data.js"></script><script src="project.js?v=roll"></script><script src="flight/reader.js?v=roll"></script>
-<script type="module" src="flight/experience.js?v=roll"></script>
+<noscript><div class="static-index"><a href="project.html?id=hitl-test-platform">HITL project notes</a> · <a href="project.html?id=modular-drone-platform">Airframe project notes</a> · <a href="project.html?id=aeris-speed-platform">AERIS design files</a> · <a href="people.html">Personal devices</a> · <a href="projects.html">Other projects</a></div></noscript>
+<script src="projects-data.js?v=aeris"></script><script src="project.js?v=aeris"></script><script src="flight/reader.js?v=aeris"></script>
+<script type="module" src="flight/experience.js?v=aeris-revb"></script>
 <noscript><style>.journey{height:auto}.stage{position:relative}.deck,.nav-notes,.action,.orbit-area,.loop-tail,.reader-section,.archive{display:none}.static-index{padding:24px var(--pad)}</style></noscript>
 </body>
 </html>

@@ -9,28 +9,45 @@ const lerp = THREE.MathUtils.lerp;
 
 // A pose holds screen-relative x, y, width, pitch, yaw, bank and depth.
 // Unlisted objects recede between chapters and stop drawing once out of sight.
-const rigNames = ["drone", "board", "pdb", "fc", "esc"];
+const rigNames = [
+  "drone", "board", "pdb", "fc", "esc", "aeris", "aeris-fc",
+  "aeris-esc", "aeris-remote", "aeris-tx", "aeris-rx",
+];
 const desktop = [
   {
-    drone: [0.176, 0.122, 0.445, 0.59, -0.44, -0.12, 0],
-    board: [0.209, -0.206, 0.208, 0.83, 0.31, -0.18, 0.3],
+    drone: [0.10, 0.18, 0.35, 0.59, -0.44, -0.12, 0],
+    board: [0.15, -0.24, 0.215, 0.83, 0.31, -0.18, 0.3],
+    aeris: [0.385, 0.10, 0.175, 0.18, 0.30, -0.10, 0],
   },
   { drone: [0.175, 0.032, 0.56, 0.82, 0.67, -0.13, 0] },
   { pdb: [0.18, 0.013, 0.415, 1.02, 0.34, -0.12, 0] },
   { fc: [0.18, 0.02, 0.405, 0.98, -0.29, 0.16, 0] },
   { esc: [0.173, 0.015, 0.46, 0.96, 0.36, -0.26, 0] },
   { board: [0.17, 0.015, 0.44, 0.98, -0.37, -0.17, 0] },
+  { aeris: [0.18, 0, 0.36, 0.18, 0.30, -0.10, 0] },
+  { "aeris-fc": [0.18, 0.02, 0.405, 1.03, -0.28, 0.13, 0] },
+  { "aeris-esc": [0.18, 0.015, 0.43, 0.96, 0.36, -0.20, 0] },
+  { "aeris-remote": [0.18, 0, 0.42, 1.02, -0.22, 0.12, 0] },
+  { "aeris-tx": [0.18, 0.02, 0.40, 1.0, -0.30, 0.12, 0] },
+  { "aeris-rx": [0.18, 0.02, 0.36, 1.0, 0.30, -0.18, 0] },
 ];
 const portrait = [
   {
-    drone: [-0.023, -0.025, 0.78, 0.67, -0.45, -0.16, 0],
-    board: [0.145, -0.258, 0.43, 0.89, 0.31, -0.16, 0.15],
+    drone: [-0.12, -0.04, 0.64, 0.67, -0.45, -0.16, 0],
+    board: [-0.09, -0.27, 0.40, 0.89, 0.31, -0.16, 0.15],
+    aeris: [0.29, -0.11, 0.34, 0.18, 0.30, -0.10, 0],
   },
   { drone: [0, -0.085, 0.94, 0.87, 0.65, -0.14, 0] },
   { pdb: [0, -0.085, 0.77, 1.04, 0.34, -0.12, 0] },
   { fc: [0, -0.085, 0.79, 1.05, -0.29, 0.17, 0] },
   { esc: [0, -0.08, 0.85, 0.98, 0.36, -0.26, 0] },
   { board: [0.01, -0.105, 0.79, 0.98, -0.37, -0.17, 0] },
+  { aeris: [0, -0.12, 0.92, 0.18, 0.30, -0.10, 0] },
+  { "aeris-fc": [0, -0.085, 0.79, 1.05, -0.28, 0.13, 0] },
+  { "aeris-esc": [0, -0.085, 0.81, 0.98, 0.36, -0.20, 0] },
+  { "aeris-remote": [0, -0.11, 0.88, 1.02, -0.22, 0.12, 0] },
+  { "aeris-tx": [0, -0.085, 0.80, 1.05, -0.30, 0.12, 0] },
+  { "aeris-rx": [0, -0.085, 0.74, 1.05, 0.30, -0.18, 0] },
 ];
 const outAbove = [0.65, 0.68, 0.095, 0.28, 1.7, -0.55, -4];
 const inBelow = [0.62, -0.54, 0.075, 0.24, -1.45, -0.44, -4];
@@ -81,7 +98,7 @@ export async function createViewer(canvas, stage) {
   const rotors = [];
   async function loadRig(type) {
     const { scene: model } = await loader.loadAsync(
-      new URL("flight/" + type + ".glb", document.baseURI).href,
+      new URL("flight/" + type + ".glb" + (type.startsWith("aeris") ? "?v=revb-color" : ""), document.baseURI).href,
     );
     finishModel(model, sweep);
     const cradle = new THREE.Group();
@@ -91,17 +108,19 @@ export async function createViewer(canvas, stage) {
     cradle.add(swivel);
     cradle.visible = false;
     scene.add(cradle);
-    rigs.set(type, { cradle, swivel, span: type === "drone" ? 4 : 2 });
-    if (type === "drone")
+    const aircraft = type === "drone" || type === "aeris";
+    rigs.set(type, { cradle, swivel, span: aircraft ? 4 : 2 });
+    if (aircraft)
       model.traverse((part) => {
         if (part.name.startsWith("Rotor_") && !part.isMesh) rotors.push(part);
       });
     canvas.dataset.models = rigNames.filter((name) => rigs.has(name)).join(" ");
   }
-  await Promise.all([loadRig("drone"), loadRig("board")]);
+  await Promise.all([loadRig("drone"), loadRig("board"), loadRig("aeris")]);
   const tags = [
-    stage.querySelector(".drone-tag"),
-    stage.querySelector(".board-tag"),
+    { element: stage.querySelector(".drone-tag"), left: 73, top: 16 },
+    { element: stage.querySelector(".board-tag"), left: 72, top: 83 },
+    { element: stage.querySelector(".aeris-tag"), left: 83, top: 59 },
   ];
   let width = 1,
     height = 1,
@@ -117,6 +136,47 @@ export async function createViewer(canvas, stage) {
     previousTime = 0;
   const frustumHeight =
     2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+  const pending = [];
+  const loading = new Set();
+  const failed = new Set();
+
+  // Keep the opening responsive. Interior models load two at a time, with
+  // a directly selected chapter taking priority over the next chapter.
+  function pumpModels() {
+    while (loading.size < 2 && pending.length) {
+      const type = pending.shift();
+      loading.add(type);
+      loadRig(type)
+        .then(queueFrame)
+        .catch((error) => {
+          failed.add(type);
+          console.warn("Still view available for " + type, error);
+        })
+        .finally(() => {
+          loading.delete(type);
+          pumpModels();
+        });
+    }
+  }
+  function requestRig(type, priority = false) {
+    if (rigs.has(type) || loading.has(type) || failed.has(type)) return;
+    const position = pending.indexOf(type);
+    if (position !== -1) {
+      if (!priority) return;
+      pending.splice(position, 1);
+    }
+    if (priority) pending.unshift(type);
+    else pending.push(type);
+  }
+  function requestShot(value) {
+    const index = Math.round(value);
+    Object.keys(desktop[index]).forEach((type) => requestRig(type, true));
+    for (const next of [Math.floor(value), Math.ceil(value), index + 1]) {
+      if (next >= desktop.length) continue;
+      Object.keys(desktop[next]).forEach((type) => requestRig(type));
+    }
+    pumpModels();
+  }
 
   function frameScene() {
     const shots = small ? portrait : desktop;
@@ -154,19 +214,21 @@ export async function createViewer(canvas, stage) {
         at(5) +
         0.038 * Math.sin(time * 0.42 + i * 3) +
         transition * (i ? -0.32 : 0.25);
-      swivel.rotation.y = at(4) + dragYaw + time * (i ? -0.139 : 0.106);
+      const aircraft = type === "drone" || type === "aeris";
+      swivel.rotation.y = at(4) + dragYaw + time * (aircraft ? 0.106 : -0.139);
       cradle.scale.setScalar(
         reading
           ? Math.min(w * 0.82, h * 0.72) / span
           : (at(2) * maxWidth) / span,
       );
     }
-    tags.forEach((tag, i) => {
+    tags.forEach(({ element: tag, left, top }) => {
+      if (!tag) return;
       const showTag = scroll < 0.25 && !small && !reading;
       tag.style.display = showTag ? "flex" : "none";
       if (!showTag) return;
-      tag.style.left = (i ? 77 : 79) + "%";
-      tag.style.top = (i ? 81 : 19.2) + "%";
+      tag.style.left = left + "%";
+      tag.style.top = top + "%";
     });
     rotors.forEach((part, i) => {
       part.rotation.y = time * (i % 2 ? -3.5 : 3.5);
@@ -208,14 +270,9 @@ export async function createViewer(canvas, stage) {
   });
   resize();
   frameScene();
-  // The opening is interactive before the three interior board models are needed.
-  for (const type of ["pdb", "fc", "esc"]) {
-    loadRig(type)
-      .then(queueFrame)
-      .catch((error) =>
-        console.warn("Still view available for " + type, error),
-      );
-  }
+  // Preserve the existing board prefetch; AERIS interiors load as approached.
+  for (const type of ["pdb", "fc", "esc"]) requestRig(type);
+  pumpModels();
   return {
     setPaused(value) {
       if (value === paused) return;
@@ -234,8 +291,10 @@ export async function createViewer(canvas, stage) {
       }
     },
     setProgress(value) {
-      if (scroll !== value) {
-        scroll = value;
+      const next = clamp(value, 0, desktop.length - 1);
+      requestShot(next);
+      if (scroll !== next) {
+        scroll = next;
         queueFrame();
       }
     },

@@ -205,3 +205,7 @@ thead { background: #1c271c; color: #d6e7be; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+.source-credits ul { padding-left: 1.25rem; display: grid; gap: 1.2rem; }
+.source-credits a { text-decoration: underline; text-underline-offset: 4px; color: #cafa69; }
+.source-credits p { margin-top: .4rem; color: #abb4a7; }

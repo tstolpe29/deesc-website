@@ -3,6 +3,7 @@ const journey = document.querySelector(".journey");
 const world = document.querySelector(".world");
 const chapters = [...document.querySelectorAll(".chapter")];
 const links = [...document.querySelectorAll(".sequence a")];
+const sequenceNav = document.querySelector(".sequence nav");
 const progressBar = document.querySelector(".progress i");
 const motionButton = document.querySelector("#motion");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,25 +18,45 @@ let scrollQueued = false;
 const tail = document.querySelector(".loop-tail");
 const readerStart = document.querySelector("#field-notes");
 const airframeNotes = document.querySelector("#airframe-notes");
+const aerisNotes = document.querySelector("#aeris-notes");
 const archive = document.querySelector("#portfolio");
 const lastChapter = chapters.length - 1;
 let returning = false;
 let previousY = window.scrollY;
 
-function readingChapter() {
-  if (airframeNotes.getBoundingClientRect().top > innerHeight * 0.35)
-    return lastChapter;
+function dossierChapter(section, cardPoses, fallback) {
   const cards =
-    airframeNotes
-      .querySelector(".dossier")
-      .shadowRoot?.querySelectorAll(".hardware-card") || [];
-  const cardPoses = [3, 2, 4, 4];
+    section.querySelector(".dossier")?.shadowRoot?.querySelectorAll(".hardware-card") || [];
   for (let i = 0; i < cards.length; i++) {
     const bounds = cards[i].getBoundingClientRect();
     if (bounds.top < innerHeight * 0.65 && bounds.bottom > innerHeight * 0.35)
-      return cardPoses[i];
+      return cardPoses[i] ?? fallback;
   }
-  return 1;
+  return fallback;
+}
+function readingChapter() {
+  if (aerisNotes?.getBoundingClientRect().top <= innerHeight * 0.35)
+    return dossierChapter(aerisNotes, [7, 8, 10, 11], 6);
+  if (airframeNotes.getBoundingClientRect().top > innerHeight * 0.35)
+    return 5;
+  return dossierChapter(airframeNotes, [3, 2, 4, 4], 1);
+}
+function revealActiveLink() {
+  if (!sequenceNav.clientWidth || activeChapter < 0) return;
+  const navBounds = sequenceNav.getBoundingClientRect();
+  const linkBounds = links[activeChapter].getBoundingClientRect();
+  let left = sequenceNav.scrollLeft;
+  if (linkBounds.left < navBounds.left + 8)
+    left += linkBounds.left - navBounds.left - 8;
+  else if (linkBounds.right > navBounds.right - 8)
+    left += linkBounds.right - navBounds.right + 8;
+  else return;
+  // Scroll only this horizontal strip; scrollIntoView would move the tour too.
+  sequenceNav.scrollTo({
+    left: Math.max(0, Math.min(left, sequenceNav.scrollWidth - sequenceNav.clientWidth)),
+    top: sequenceNav.scrollTop,
+    behavior: reducedMotion.matches ? "instant" : "smooth",
+  });
 }
 
 function updateScroll() {
@@ -101,6 +122,7 @@ function updateScroll() {
       if (i === index) links[i].setAttribute("aria-current", "step");
       else links[i].removeAttribute("aria-current");
     });
+    revealActiveLink();
   }
   progressBar.style.transform = "scaleX(" + (1 + progress) + ")";
   withinExperience = viewAtEnd || reading || scroll < journey.offsetHeight;
@@ -131,7 +153,10 @@ reducedMotion.addEventListener("change", () => {
   updateScroll();
 });
 window.addEventListener("scroll", queueScroll, { passive: true });
-window.addEventListener("resize", queueScroll);
+window.addEventListener("resize", () => {
+  queueScroll();
+  revealActiveLink();
+});
 window.addEventListener("pageshow", queueScroll);
 document.addEventListener("visibilitychange", () =>
   viewer?.setVisible(withinExperience && !document.hidden),
