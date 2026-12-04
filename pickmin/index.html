@@ -8,16 +8,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Pickmin Goes to Iraq</title>
-  <link rel="icon" href="icon.svg?v=034f18054dde" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.png?v=034f18054dde">
-  <link rel="manifest" href="manifest.webmanifest?v=034f18054dde">
-  <link rel="stylesheet" href="styles.css?v=034f18054dde">
-  <script defer src="game.bundle.js?v=034f18054dde"></script>
+  <link rel="icon" href="icon.svg?v=b2216f54a86e" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png?v=b2216f54a86e">
+  <link rel="manifest" href="manifest.webmanifest?v=b2216f54a86e">
+  <link rel="stylesheet" href="styles.css?v=b2216f54a86e">
+  <script defer src="game.bundle.js?v=b2216f54a86e"></script>
 </head>
 <body>
   <header class="topbar">
     <span class="brand"><span class="brand-emblem" aria-hidden="true">P<span>★</span></span><span>PICKMIN<span class="brand-sub">MAZE GAME</span></span></span>
-    <div class="top-meta"><button id="sound" class="icon-button" aria-label="Turn sound off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 8q5 4 0 8"/></svg></button><button id="help" class="icon-button" aria-label="How to play">?</button></div>
+    <div class="top-meta"><button id="leaderboard-button" class="leaderboard-button" aria-haspopup="dialog">TOP 5</button><button id="sound" class="icon-button" aria-label="Turn sound off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 8q5 4 0 8"/></svg></button><button id="help" class="icon-button" aria-label="How to play">?</button></div>
   </header>
 
   <main class="arcade-layout">
@@ -47,6 +47,7 @@
               <p id="overlay-copy">Collect dots. Avoid ghosts, rockets, and bullets.</p>
               <button class="primary-button" id="primary">START GAME <span aria-hidden="true">★</span></button>
               <button class="text-button" id="secondary" hidden>RESUME</button>
+              <button class="leaderboard-end" id="leaderboard-end" aria-haspopup="dialog" hidden>SHOW TOP 5</button>
               <p class="overlay-foot" id="overlay-foot">3 LEVELS · 3 LIVES</p>
             </div>
           </div>

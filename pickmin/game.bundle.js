@@ -1015,6 +1015,406 @@ const BULLET_IMPACT_BASE64="UklGRrQbAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0
 return {FIRING_VOICE_BASE64,AK_SHOT_BASE64,BULLET_IMPACT_BASE64};
 })();
 const {FIRING_VOICE_BASE64,AK_SHOT_BASE64,BULLET_IMPACT_BASE64}=voice;
+const leaderboard=(()=>{
+const LEADERBOARD_API = 'https://pickmin-goes-to-iraq-field-arcade.rightbench4.chatgpt.site';
+
+const BOARD_CACHE = 'pickmin-shared-top5-v1';
+const INITIALS_CACHE = 'pickmin-initials-v1';
+const LIMIT = 5;
+
+function readStored(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function saveStored(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* Private browsing can disable storage. */ }
+}
+
+function cleanInitials(value) {
+  return String(value || '').replace(/[^a-z]/gi, '').toUpperCase().slice(0, 3);
+}
+
+function checkedEntries(data) {
+  if (!data || !Array.isArray(data.entries) || data.entries.length > LIMIT) throw new Error('Invalid leaderboard response');
+  if (data.entries.some(entry => !entry || typeof entry.id !== 'string' || !/^[A-Z]{3}$/.test(entry.initials) || !Number.isSafeInteger(entry.score) || entry.score < 0)) throw new Error('Invalid leaderboard entry');
+  return data.entries.map(({id, initials, score}) => ({id, initials, score}));
+}
+
+function newRunId() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+async function request(path, body) {
+  const base = LEADERBOARD_API.replace(/\/+$/, '');
+  if (!base.startsWith('https://')) throw new Error('Leaderboard is unavailable');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET',
+      mode: 'cors', credentials: 'omit', cache: 'no-store', signal: controller.signal,
+      headers: body ? {'Accept': 'application/json', 'Content-Type': 'application/json'} : {'Accept': 'application/json'},
+      ...(body ? {body: JSON.stringify(body)} : {}),
+    });
+    if (!response.ok) {
+      const error = new Error(`Leaderboard request failed (${response.status})`);
+      error.status = response.status;
+      try {
+        const detail = await response.json();
+        const code = typeof detail.code === 'string' ? detail.code : typeof detail.error === 'string' ? detail.error : '';
+        error.code = code.replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
+      } catch { /* HTTP status remains enough to distinguish a permanent rejection. */ }
+      throw error;
+    }
+    return await response.json();
+  } finally { clearTimeout(timeout); }
+}
+
+function element(tag, attributes = {}, text) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name === 'class') node.className = value;
+    else if (name === 'hidden') node.hidden = value;
+    else node.setAttribute(name, value);
+  }
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function createDialog() {
+  const dialog = element('dialog', {id: 'leaderboard-dialog', class: 'lb-dialog', 'aria-labelledby': 'lb-title', 'aria-describedby': 'lb-description'});
+  const head = element('div', {class: 'lb-head'});
+  const heading = element('div');
+  heading.append(element('p', {class: 'lb-kicker'}, 'SHARED LEADERBOARD'), element('h2', {id: 'lb-title'}, 'TOP 5'));
+  const close = element('button', {type: 'button', class: 'lb-close', id: 'lb-close', 'aria-label': 'Close leaderboard'}, '×');
+  head.append(heading, close);
+  const description = element('p', {id: 'lb-description', class: 'lb-description'}, 'The highest scores from every player.');
+  const source = element('p', {id: 'lb-source', class: 'lb-source', role: 'status', 'aria-live': 'polite'});
+  const table = element('table', {id: 'lb-table', class: 'lb-table', 'aria-label': 'Five highest scores'});
+  const tableHead = element('thead');
+  const headings = element('tr');
+  for (const text of ['RANK', 'INITIALS', 'SCORE']) headings.append(element('th', {scope: 'col'}, text));
+  tableHead.append(headings);
+  const rows = element('tbody', {id: 'lb-rows'});
+  table.append(tableHead, rows);
+  const empty = element('p', {id: 'lb-empty', class: 'lb-empty'});
+  const result = element('p', {id: 'lb-result', class: 'lb-result', hidden: true});
+  const form = element('form', {id: 'lb-form', class: 'lb-form', hidden: true, novalidate: ''});
+  const label = element('label', {for: 'lb-initials'}, 'YOUR INITIALS');
+  const help = element('p', {id: 'lb-initials-help', class: 'lb-input-help'}, 'Enter exactly 3 letters, A–Z. They will appear beside your score.');
+  const fields = element('div', {class: 'lb-fields'});
+  const input = element('input', {id: 'lb-initials', name: 'initials', type: 'text', inputmode: 'text', maxlength: '3', pattern: '[A-Z]{3}', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: '', 'aria-describedby': 'lb-initials-help lb-status', 'aria-label': 'Three-letter initials'});
+  const submit = element('button', {id: 'lb-submit', class: 'lb-primary', type: 'submit'}, 'SAVE SCORE');
+  fields.append(input, submit);
+  form.append(label, help, fields);
+  const status = element('p', {id: 'lb-status', class: 'lb-status', role: 'status', 'aria-live': 'polite'});
+  const error = element('p', {id: 'lb-error', class: 'lb-error', role: 'alert', hidden: true});
+  const actions = element('div', {class: 'lb-actions'});
+  const refresh = element('button', {id: 'lb-refresh', type: 'button', class: 'lb-secondary'}, 'REFRESH');
+  const skip = element('button', {id: 'lb-skip', type: 'button', class: 'lb-secondary', hidden: true}, 'SKIP');
+  actions.append(refresh, skip);
+  dialog.append(head, description, source, table, empty, result, form, status, error, actions);
+  document.body.append(dialog);
+  return {dialog, close, source, table, rows, empty, result, form, input, submit, status, error, refresh, skip};
+}
+
+/** Shared scores are fetched over HTTPS even when the game is launched from file://. */
+function createLeaderboard({onOpen = () => {}, onClose = () => {}} = {}) {
+  const ui = createDialog();
+  const toolbar = document.getElementById('leaderboard-button');
+  const endButton = document.getElementById('leaderboard-end');
+  let activeRun = null, candidate = null, board = null, refreshRequest = null;
+  let visible = false, previousFocus = null, connection = 'idle', highlightedId = null, boardGeneration = 0;
+
+  try {
+    const cached = JSON.parse(readStored(BOARD_CACHE));
+    if (cached && Number.isFinite(cached.updatedAt)) board = {entries: checkedEntries(cached), updatedAt: cached.updatedAt};
+  } catch { /* An invalid or unavailable cache is never presented as real scores. */ }
+
+  function setError(message = '') {
+    ui.error.hidden = !message;
+    ui.error.textContent = message;
+  }
+
+  function renderBoard() {
+    ui.rows.replaceChildren();
+    for (const [index, entry] of (board?.entries || []).entries()) {
+      const row = element('tr');
+      if (highlightedId === entry.id) row.className = 'lb-your-score';
+      row.append(element('td', {}, String(index + 1).padStart(2, '0')), element('td', {}, entry.initials), element('td', {}, entry.score.toLocaleString()));
+      ui.rows.append(row);
+    }
+    const hasScores = !!board?.entries.length;
+    ui.table.hidden = !hasScores;
+    ui.empty.hidden = hasScores;
+    ui.empty.textContent = connection === 'loading' && !board ? 'Loading scores…' : board ? 'No scores yet. Finish a run to set the first record.' : 'No shared scores are available right now.';
+    if (connection === 'live') ui.source.textContent = 'SHARED SCORES · REFRESHED JUST NOW';
+    else if (connection === 'loading') ui.source.textContent = board ? 'SAVED COPY · CHECKING FOR UPDATES…' : 'CONNECTING TO THE LEADERBOARD…';
+    else if (board) {
+      const date = new Date(board.updatedAt).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+      ui.source.textContent = `OFFLINE COPY · SAVED ${date}`;
+    } else ui.source.textContent = connection === 'offline' ? 'OFFLINE · CONNECT TO SEE SHARED SCORES' : 'SHARED SCORES';
+    ui.source.classList.toggle('lb-offline', connection !== 'live' && connection !== 'loading');
+    ui.refresh.disabled = connection === 'loading' || candidate?.state === 'submitting';
+  }
+
+  function rememberBoard(entries) {
+    boardGeneration++;
+    board = {entries, updatedAt: Date.now()};
+    connection = 'live';
+    saveStored(BOARD_CACHE, JSON.stringify(board));
+    renderBoard();
+  }
+
+  function refresh() {
+    if (refreshRequest) return refreshRequest;
+    connection = 'loading';
+    renderBoard();
+    const generation = boardGeneration;
+    refreshRequest = request('/api/leaderboard')
+      .then(data => {
+        if (generation !== boardGeneration) return board.entries;
+        const entries = checkedEntries(data); rememberBoard(entries); return entries;
+      })
+      .catch(() => {
+        if (generation !== boardGeneration) return board.entries;
+        connection = 'offline'; renderBoard(); return null;
+      })
+      .finally(() => { refreshRequest = null; });
+    return refreshRequest;
+  }
+
+  function showDialog(focusInput = false) {
+    if (!visible) {
+      previousFocus = document.activeElement;
+      visible = true;
+      onOpen();
+      ui.dialog.showModal();
+    }
+    if (focusInput) { ui.input.focus(); ui.input.select(); }
+    else if (!ui.dialog.contains(document.activeElement)) ui.close.focus();
+  }
+
+  function closeDialog() {
+    if (!visible) return;
+    if (candidate && ['offered', 'checking', 'check-failed', 'submit-failed'].includes(candidate.state)) candidate.state = 'skipped';
+    if (activeRun?.final && activeRun.state === 'checking') activeRun.state = 'skipped';
+    ui.dialog.close();
+  }
+
+  ui.dialog.addEventListener('close', () => {
+    if (!visible) return;
+    visible = false;
+    onClose();
+    if (previousFocus?.isConnected && typeof previousFocus.focus === 'function') previousFocus.focus();
+  });
+  ui.dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
+  ui.dialog.addEventListener('keydown', event => {
+    // Letter initials, Space and Escape belong to this dialog, never the maze.
+    event.stopPropagation();
+    if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
+  });
+  ui.close.addEventListener('click', closeDialog);
+  ui.skip.addEventListener('click', closeDialog);
+  ui.input.addEventListener('input', () => {
+    ui.input.value = cleanInitials(ui.input.value);
+    ui.input.removeAttribute('aria-invalid');
+    ui.status.textContent = '';
+  });
+
+  function resetOffer() {
+    ui.form.hidden = true;
+    ui.result.hidden = true;
+    ui.skip.hidden = true;
+    ui.skip.disabled = false;
+    ui.input.disabled = false;
+    ui.submit.disabled = false;
+    ui.form.removeAttribute('aria-busy');
+    ui.submit.textContent = 'SAVE SCORE';
+    ui.status.textContent = '';
+    ui.refresh.textContent = 'REFRESH';
+    setError();
+  }
+
+  function registerRun(run) {
+    if (run.runId) return Promise.resolve(run.runId);
+    if (run.registration) return run.registration;
+    run.registration = request('/api/runs', {id: run.id}).then(data => {
+      if (data.runId !== run.id) throw new Error('Invalid run registration');
+      run.runId = data.runId;
+      return run.runId;
+    }).finally(() => { run.registration = null; });
+    return run.registration;
+  }
+
+  function beginRun() {
+    closeDialog();
+    candidate = null;
+    highlightedId = null;
+    resetOffer();
+    if (endButton) endButton.hidden = true;
+    const run = {id: newRunId(), runId: null, registration: null, final: null, state: 'playing', submission: null, check: null};
+    activeRun = run;
+    // Failure here is recoverable: the same UUID is registered again before save.
+    void registerRun(run).catch(() => {});
+  }
+
+  async function checkRun(run) {
+    run.state = 'checking';
+    ui.refresh.textContent = 'CHECKING…';
+    setError();
+    const entries = await refresh();
+    if (activeRun !== run || run.state === 'skipped') return;
+    if (entries === null) {
+      candidate = run;
+      run.state = 'check-failed';
+      ui.result.hidden = false;
+      ui.result.textContent = `${run.final.score.toLocaleString()} POINTS`;
+      ui.form.hidden = true;
+      ui.skip.hidden = false;
+      ui.refresh.textContent = 'RETRY CONNECTION';
+      setError('Could not check the top five. Your run is still ready. Retry when connected, or skip.');
+      showDialog();
+      return;
+    }
+    ui.refresh.textContent = 'REFRESH';
+    const qualifies = run.final.score > 0 && (entries.length < LIMIT || run.final.score > entries[entries.length - 1].score);
+    if (!qualifies) {
+      run.state = 'not-qualified';
+      if (candidate === run) candidate = null;
+      ui.form.hidden = true;
+      ui.skip.hidden = true;
+      if (visible) {
+        ui.result.hidden = false;
+        ui.result.textContent = `${run.final.score.toLocaleString()} POINTS · KEEP CHASING THE TOP 5`;
+      }
+      return;
+    }
+    candidate = run;
+    run.state = 'offered';
+    ui.result.hidden = false;
+    ui.result.textContent = `${run.final.score.toLocaleString()} POINTS · A TOP 5 CONTENDER`;
+    ui.input.value = cleanInitials(readStored(INITIALS_CACHE));
+    ui.input.disabled = false;
+    ui.submit.disabled = false;
+    ui.submit.textContent = 'SAVE SCORE';
+    ui.form.hidden = false;
+    ui.skip.hidden = false;
+    ui.status.textContent = '';
+    showDialog(true);
+  }
+
+  function finishRun({score, level, outcome, durationMs} = {}) {
+    if (!['won', 'gameOver'].includes(outcome)) return Promise.resolve();
+    if (!Number.isSafeInteger(score) || score < 0 || !Number.isInteger(level) || level < 1 || level > 3 || !Number.isFinite(durationMs) || durationMs < 0) return Promise.resolve();
+    if (!activeRun) beginRun();
+    const run = activeRun;
+    if (run.final) return run.check || Promise.resolve();
+    run.final = {score, level, outcome, durationMs: Math.round(durationMs)};
+    if (endButton) endButton.hidden = false;
+    if (score === 0) {
+      run.state = 'not-qualified';
+      run.check = refresh().finally(() => { run.check = null; });
+      return run.check;
+    }
+    run.check = checkRun(run).finally(() => { run.check = null; });
+    return run.check;
+  }
+
+  async function submitScore(event) {
+    event.preventDefault();
+    const run = candidate;
+    if (!run || !['offered', 'submit-failed'].includes(run.state)) return;
+    const initials = run.submission?.initials || cleanInitials(ui.input.value);
+    if (!/^[A-Z]{3}$/.test(initials)) {
+      ui.input.setAttribute('aria-invalid', 'true');
+      ui.status.textContent = 'Enter exactly three letters, A–Z.';
+      ui.input.focus();
+      return;
+    }
+    // Freeze the payload after the first attempt, including on an uncertain reply.
+    run.submission ||= {runId: run.id, initials, ...run.final};
+    run.state = 'submitting';
+    ui.input.disabled = true;
+    ui.submit.disabled = true;
+    ui.form.setAttribute('aria-busy', 'true');
+    ui.skip.disabled = true;
+    ui.refresh.disabled = true;
+    ui.submit.textContent = 'SAVING…';
+    ui.status.textContent = 'Saving your score…';
+    setError();
+    try {
+      await registerRun(run);
+      const data = await request('/api/scores', run.submission);
+      const entries = checkedEntries(data);
+      if (typeof data.qualified !== 'boolean' || !(data.rank === null || (Number.isInteger(data.rank) && data.rank >= 1 && data.rank <= LIMIT))) throw new Error('Invalid score response');
+      run.state = 'saved';
+      saveStored(INITIALS_CACHE, initials);
+      if (activeRun !== run) return;
+      highlightedId = data.qualified && data.rank ? entries[data.rank - 1]?.id : null;
+      rememberBoard(entries);
+      ui.form.hidden = true;
+      ui.skip.hidden = true;
+      ui.result.textContent = data.qualified && data.rank ? `RANK ${data.rank} · ${run.final.score.toLocaleString()} POINTS` : `${run.final.score.toLocaleString()} POINTS`;
+      ui.status.textContent = data.qualified ? 'Score saved to the shared top five.' : 'The leaderboard changed before your score arrived. This run did not make the top five.';
+      setError();
+      if (visible) ui.close.focus();
+    } catch (error) {
+      if (error.status >= 400 && error.status < 500 && error.status !== 429) {
+        run.state = 'unverifiable';
+        if (activeRun !== run) return;
+        ui.form.hidden = true;
+        ui.skip.hidden = true;
+        ui.status.textContent = '';
+        setError('This run could not be verified. Start a new run while connected.');
+        return;
+      }
+      run.state = 'submit-failed';
+      if (activeRun !== run) return;
+      ui.submit.disabled = false;
+      ui.submit.textContent = 'RETRY SAVE';
+      ui.status.textContent = '';
+      setError(error.status === 429 ? 'Too many attempts. Wait a moment, then retry saving this run.' : 'Could not confirm the save. Retry sends the same run, so it will not create a duplicate.');
+    } finally {
+      if (activeRun === run) { ui.skip.disabled = false; ui.refresh.disabled = false; ui.form.removeAttribute('aria-busy'); }
+    }
+  }
+
+  ui.form.addEventListener('submit', submitScore);
+  ui.refresh.addEventListener('click', async () => {
+    if (candidate?.state === 'check-failed') {
+      const run = candidate;
+      run.check = checkRun(run).finally(() => { run.check = null; });
+      await run.check;
+    } else {
+      const entries = await refresh();
+      if (entries === null) setError('Could not refresh shared scores. Check your connection and try again.');
+      else if (candidate?.state !== 'submit-failed') setError();
+    }
+  });
+
+  async function open() {
+    if (candidate?.state === 'skipped') { candidate = null; resetOffer(); }
+    showDialog();
+    const entries = await refresh();
+    if (entries === null && !candidate) setError('Could not refresh shared scores. Check your connection and try again.');
+    else if (entries !== null && !candidate) setError();
+  }
+
+  toolbar?.addEventListener('click', () => { void open(); });
+  endButton?.addEventListener('click', () => { void open(); });
+  renderBoard();
+  return {beginRun, finishRun, open, isOpen: () => visible, refresh};
+}
+
+return {createLeaderboard};
+})();
+const {createLeaderboard}=leaderboard;
 
 const $ = id => document.getElementById(id);
 const canvas = $('game'), ctx = canvas.getContext('2d', {alpha:false});
@@ -1028,6 +1428,11 @@ const activeWeaponSounds=new Set();
 let particles=[], popups=[], shake=0, flash=0, toastTimer=0, lastState='ready', lastFrame=0, elapsed=0, lastHud=0;
 let primaryAction=()=>start(), secondaryAction=()=>{};
 let game = new Game({onEvent:onGameEvent});
+let runStartedAt=0, leaderboardWasPaused=false;
+const highscores=createLeaderboard({
+  onOpen(){leaderboardWasPaused=paused;paused=true;stopWeaponAudio();updateHUD();},
+  onClose(){paused=leaderboardWasPaused||document.hidden;updateHUD();}
+});
 const operationNames=['LEVEL 1','LEVEL 2','LEVEL 3'];
 const radioLines=['Collect every dot and pickup to finish the level.','Turn a corner when a ghost takes aim.','Cigarette packs and energy drinks give 8 seconds of power.','Smoke stops ghosts for 3 seconds.','Rockets and bullets travel straight and stop at walls.','Ghost attacks: 70% RPG, 30% AK-47.'];
 let radioIndex=0, radioAt=0;
@@ -1100,9 +1505,10 @@ function onGameEvent(e){
   if(e.type==='respawn'){stopWeaponAudio();speechBubbles=[];notify('READY',1.8);}
   if(e.type==='levelComplete'||e.type==='won'){stopWeaponAudio();speechBubbles=[];jingle(true);saveBest();}
   if(e.type==='gameOver'){stopWeaponAudio();speechBubbles=[];saveBest();}
+  if(e.type==='gameOver'||e.type==='won')highscores.finishRun({score:game.score,level:game.level,outcome:e.type,durationMs:Math.max(0,Date.now()-runStartedAt)});
   if(e.type==='start'||e.type==='levelStart'){notify(operationNames[game.level-1],2);jingle();}
 }
-function start(){stopWeaponAudio();speechBubbles=[];wakeAudio();paused=false;helpOpen=false;particles=[];popups=[];game.start();hideOverlay();lastState=game.state;updateHUD();$('primary').blur();}
+function start(){stopWeaponAudio();speechBubbles=[];wakeAudio();paused=false;helpOpen=false;particles=[];popups=[];runStartedAt=Date.now();highscores.beginRun();game.start();hideOverlay();lastState=game.state;updateHUD();$('primary').blur();}
 function next(){stopWeaponAudio();speechBubbles=[];wakeAudio();paused=false;game.nextLevel();hideOverlay();lastState=game.state;updateHUD();}
 function hideOverlay(){$('overlay').hidden=true;$('overlay').classList.remove('help-view');}
 function showOverlay({kicker,title,copy,button,action,foot='',secondary='',secondaryFn=()=>{}}){
@@ -1251,13 +1657,13 @@ for(const button of document.querySelectorAll('[data-dir]')){
   button.addEventListener('click',e=>{if(e.detail===0)move(button.dataset.dir)});
 }
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
-window.addEventListener('keydown',e=>{const dir=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(dir){e.preventDefault();move(dir);}else if(e.code==='Space'||e.key.toLowerCase()==='q'){if(game.state==='playing'&&!paused){e.preventDefault();if(!e.repeat)smoke();}}else if(e.key==='Escape'||e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat){if(helpOpen)closeHelp();else setPause(!paused);}}});
+window.addEventListener('keydown',e=>{if(highscores.isOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable)return;const dir=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(dir){e.preventDefault();move(dir);}else if(e.code==='Space'||e.key.toLowerCase()==='q'){if(game.state==='playing'&&!paused){e.preventDefault();if(!e.repeat)smoke();}}else if(e.key==='Escape'||e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat){if(helpOpen)closeHelp();else setPause(!paused);}}});
 let swipe=null;
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId};});
 canvas.addEventListener('pointermove',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.max(Math.abs(dx),Math.abs(dy))>=16){move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');swipe={x:e.clientX,y:e.clientY,id:e.pointerId};}});
 canvas.addEventListener('pointerup',()=>swipe=null);canvas.addEventListener('pointercancel',()=>swipe=null);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);saveBest();}});
-window.addEventListener('nativepause',()=>{setPause(true);saveBest();});window.addEventListener('pagehide',saveBest);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(highscores.isOpen())leaderboardWasPaused=true;setPause(true);saveBest();}});
+window.addEventListener('nativepause',()=>{if(highscores.isOpen())leaderboardWasPaused=true;setPause(true);saveBest();});window.addEventListener('pagehide',saveBest);
 let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('install').hidden=false;});
 $('install').addEventListener('click',async()=>{if(!deferredInstall)return;await deferredInstall.prompt();deferredInstall=null;$('install').hidden=true;});
 if('serviceWorker'in navigator&&location.protocol==='https:'){
