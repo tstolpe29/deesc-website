@@ -28,3 +28,12 @@ body::after{content:'';position:fixed;inset:auto 0 0;height:46vh;z-index:-1;poin
 @media(max-width:720px){.leaderboard-button{min-height:32px;padding:6px 9px;font-size:11px}.lb-dialog{padding:20px}.lb-head h2{font-size:37px}.lb-table td{padding:12px 7px;font-size:19px}}
 @media(max-width:360px){.top-meta{gap:6px}.leaderboard-button{padding:6px 7px;font-size:10px}.lb-dialog{padding:17px}.lb-fields{gap:9px}.lb-fields input{width:105px;flex-basis:105px;font-size:27px}.lb-primary{padding:10px 8px;font-size:12px!important}}
 @media(max-height:530px) and (orientation:landscape){.lb-dialog{max-height:calc(100dvh - 20px);padding:18px 22px}.lb-head h2{font-size:31px}.lb-description{margin:10px 0}.lb-table td{padding:8px}.lb-actions{margin-top:13px}}
+
+/* Weapon buttons share the right column so movement stays centered. */
+.weapon-actions{grid-column:3;grid-row:1;justify-self:end;display:flex;flex-direction:column;gap:6px;width:min(100%,100px);min-width:0}
+.fire-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:54px;width:100%;padding:7px 5px;border:1px solid #f3cd83;border-radius:8px;background:#c58b43;color:#2f2118;box-shadow:0 3px 0 #29170e;touch-action:none}
+.fire-button span{font:bold 13px 'Courier New',monospace;line-height:1.2}.fire-button small{font:bold 9px 'Courier New',monospace;letter-spacing:.3px}.fire-button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #29170e}
+.weapon-actions .smoke-button{position:static;translate:none;transform:none;width:100%;min-height:44px;padding:5px;box-shadow:0 3px 0 #29170e;gap:0}.weapon-actions .smoke-button span{font-size:11px}.weapon-actions .smoke-button small{margin-top:2px;font-size:8px}.weapon-actions .smoke-button:active:not(:disabled){transform:translateY(2px)}
+#gun-preview{width:56px;height:56px;flex-shrink:0}
+@media(max-width:720px){.weapon-actions{width:min(100%,92px)}.fire-button span{font-size:12px}}
+@media(max-height:530px) and (orientation:landscape){.weapon-actions{position:fixed;right:calc((100vw - (100svh - 125px)*19/21)/4);top:68%;translate:50% -50%;width:96px}.weapon-actions .smoke-button{position:static;translate:none}}
