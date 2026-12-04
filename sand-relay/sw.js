@@ -1,4 +1,10 @@
-const CACHE='sand-relay-605fbf6ca59c';const ASSETS=["./","./index.html","./styles.css","./game.bundle.js","./icon.svg","./icon-192.png","./icon-512.png","./manifest.webmanifest","./fonts/Anton-Regular.ttf","./privacy.html","./support.html","./legal.css","./styles.css?v=605fbf6ca59c","./game.bundle.js?v=605fbf6ca59c","./icon.svg?v=605fbf6ca59c","./icon-192.png?v=605fbf6ca59c","./manifest.webmanifest?v=605fbf6ca59c"];const cached=async(req,options)=>(await caches.open(CACHE)).match(req,options);
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(new URL(u,self.location.href),{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('sand-relay-')||k.startsWith('pickmin-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;const scope=new URL('./',self.location.href).pathname;if(!new URL(e.request.url).pathname.startsWith(scope))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>cached(e.request,{ignoreSearch:true}).then(hit=>hit||cached('./index.html'))));return;}e.respondWith(cached(e.request).then(c=>c||fetch(e.request)));});
+// Retired theme: keep installed shortcuts working online and offline.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('sand-relay-')).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+  const request=event.request,url=new URL(request.url),scope=new URL('./',self.location.href).pathname;
+  if(request.method!=='GET'||request.mode!=='navigate'||url.origin!==self.location.origin||!url.pathname.startsWith(scope))return;
+  const page=url.pathname.slice(scope.length);
+  const target=page==='privacy.html'?'/pickmin/privacy.html':page==='support.html'?'/pickmin/support.html':'/pickmin/';
+  event.respondWith(Response.redirect(new URL(target+url.search,self.location.origin).href,302));
+});
