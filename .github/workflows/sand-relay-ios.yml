@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   native-validation:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 30
     defaults:
       run:
@@ -58,6 +58,7 @@ jobs:
             ios/build/evidence/SandRelay-unsigned-device.app.zip
 
       - name: Launch native iPhone and iPad simulator smoke checks
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           bash ios/simulator-smoke.sh 2>&1 | tee ios/build/evidence/simulator-smoke.log
