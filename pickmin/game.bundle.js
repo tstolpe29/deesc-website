@@ -354,7 +354,7 @@ return {Game,MAP,COLS,ROWS,DIRS};
 const {Game,MAP,COLS,ROWS,DIRS}=engine;
 const sprites=(()=>{
 // All sprites use a one-tile local coordinate system and leave canvas state intact.
-const INK = '#182322';
+const INK = '#30261e';
 const TAU = Math.PI * 2;
 const ANGLES = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 const VECTORS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
@@ -394,8 +394,19 @@ function rounded(ctx, x, y, w, h, r, fill, outline = true) {
   if (outline) ctx.stroke();
 }
 
+function groundShadow(ctx) {
+  ctx.save();
+  ctx.globalAlpha *= 0.2;
+  ctx.beginPath();
+  ctx.ellipse(0.035, 0.345, 0.36, 0.105, 0, 0, TAU);
+  ctx.fillStyle = '#6b452b';
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawPlayer(ctx, x, y, size, dir = 'right', time = 0, powered = false) {
   begin(ctx, x, y, size);
+  groundShadow(ctx);
   if (powered) {
     ctx.save();
     ctx.globalAlpha *= 0.25 + Math.sin(time * 8) * 0.08;
@@ -427,22 +438,56 @@ function drawPlayer(ctx, x, y, size, dir = 'right', time = 0, powered = false) {
   ctx.lineTo(0.35, -0.08);
   ctx.lineTo(-0.365, -0.08);
   ctx.closePath();
-  ctx.fillStyle = '#77864f';
+  ctx.fillStyle = '#b6a075';
   ctx.fill();
   ctx.stroke();
+  // Small irregular sand-and-earth patches keep the helmet unmarked.
+  ctx.save();
+  ctx.globalAlpha *= 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-0.27, -0.27);
+  ctx.lineTo(-0.22, -0.36);
+  ctx.quadraticCurveTo(-0.17, -0.39, -0.12, -0.37);
+  ctx.lineTo(-0.14, -0.29);
+  ctx.lineTo(-0.21, -0.25);
+  ctx.lineTo(-0.23, -0.19);
+  ctx.lineTo(-0.29, -0.19);
+  ctx.closePath();
+  ctx.fillStyle = '#8c7856';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0.015, -0.395);
+  ctx.quadraticCurveTo(0.09, -0.415, 0.16, -0.365);
+  ctx.lineTo(0.14, -0.295);
+  ctx.lineTo(0.07, -0.31);
+  ctx.lineTo(0.04, -0.35);
+  ctx.lineTo(-0.025, -0.33);
+  ctx.closePath();
+  ctx.fillStyle = '#d4bf91';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0.18, -0.235);
+  ctx.lineTo(0.255, -0.26);
+  ctx.lineTo(0.3, -0.205);
+  ctx.lineTo(0.29, -0.16);
+  ctx.lineTo(0.17, -0.16);
+  ctx.closePath();
+  ctx.fillStyle = '#8c7856';
+  ctx.fill();
+  ctx.restore();
   ctx.beginPath();
   ctx.moveTo(-0.28, -0.22);
   ctx.quadraticCurveTo(-0.22, -0.43, -0.01, -0.43);
-  ctx.strokeStyle = '#a7b37a';
+  ctx.strokeStyle = '#e1cea2';
   ctx.lineWidth = 0.045;
   ctx.stroke();
   ctx.strokeStyle = INK;
-  rounded(ctx, -0.405, -0.14, 0.81, 0.105, 0.035, '#4d5a39');
+  rounded(ctx, -0.405, -0.14, 0.81, 0.105, 0.035, '#806b47');
   // A narrow, unmarked chin strap and helmet scuff; no insignia.
   ctx.beginPath();
   ctx.moveTo(-0.28, -0.02);
   ctx.quadraticCurveTo(-0.29, 0.14, -0.21, 0.2);
-  ctx.strokeStyle = '#596442';
+  ctx.strokeStyle = '#806747';
   ctx.lineWidth = 0.055;
   ctx.stroke();
   ctx.restore();
@@ -470,7 +515,9 @@ function launcher(ctx, dir, time) {
 }
 
 function drawGhost(ctx, x, y, size, color = '#f17b6d', dir = 'left', time = 0, frightened = false, aiming = false) {
-  begin(ctx, x, y + Math.sin(time * 5.5) * size * 0.018, size);
+  begin(ctx, x, y, size);
+  groundShadow(ctx);
+  ctx.translate(0, Math.sin(time * 5.5) * 0.018);
   const body = frightened ? '#87a4dd' : color;
   ctx.beginPath();
   ctx.moveTo(-0.35, 0.31);
@@ -855,42 +902,54 @@ const tile=32;
 const mazeLayer=document.createElement('canvas');mazeLayer.width=COLS*tile;mazeLayer.height=ROWS*tile;
 const mazeCtx=mazeLayer.getContext('2d');
 function drawMaze(){
-  const c=mazeCtx;c.fillStyle='#11231e';c.fillRect(0,0,mazeLayer.width,mazeLayer.height);
+  const c=mazeCtx;c.fillStyle='#dfbb80';c.fillRect(0,0,mazeLayer.width,mazeLayer.height);
+  // Sand texture is drawn once, so the desert stays quiet and cheap to render.
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const px=x*tile,py=y*tile,seed=(x*137+y*79)%97;
+    c.fillStyle=(x+y)%3===0?'#e5c58f':'#dcb579';c.fillRect(px,py,tile,tile);
+    c.strokeStyle='#b98b4b35';c.lineWidth=.8;c.beginPath();
+    c.moveTo(px+3,py+7+seed%5);c.quadraticCurveTo(px+13,py+3+seed%5,px+27,py+7+seed%5);
+    c.moveTo(px+6,py+24);c.quadraticCurveTo(px+17,py+20,px+30,py+22);c.stroke();
+    c.fillStyle='#8e603a38';c.fillRect(px+4+seed%23,py+3+(seed*3)%25,1.2,1.2);
+    c.fillStyle='#fff0c35c';c.fillRect(px+3+(seed*7)%25,py+4+(seed*5)%24,1.4,1);
+  }
+  // Low sandstone ruins. Dark exposed edges separate the walls from the paths.
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     if(MAP[y][x]==='#'){
       const px=x*tile,py=y*tile;
-      c.fillStyle='#3d4e32';roundRect(c,px+2,py+2,tile-4,tile-4,6);c.fill();
-      c.strokeStyle='#738052';c.lineWidth=1.2;c.stroke();
-      c.strokeStyle='#9b9f622b';c.beginPath();c.moveTo(px+7,py+6);c.lineTo(px+24,py+6);c.stroke();
-      c.strokeStyle='#142b1e88';c.beginPath();c.moveTo(px+7,py+26);c.lineTo(px+24,py+26);c.stroke();
-      if(x<COLS-1&&MAP[y][x+1]==='#'){c.fillStyle='#3d4e32';c.fillRect(px+tile-4,py+7,8,tile-14);}
-      if(y<ROWS-1&&MAP[y+1][x]==='#'){c.fillStyle='#3d4e32';c.fillRect(px+7,py+tile-4,tile-14,8);}
-    }else if((x+y)%2===0){c.fillStyle='#ffffff02';c.fillRect(x*tile,y*tile,tile,tile);}
+      c.fillStyle='#765033';roundRect(c,px+2,py+4,tile-4,tile-3,4);c.fill();
+      c.fillStyle='#a57147';roundRect(c,px+2,py+1,tile-4,tile-6,4);c.fill();
+      c.strokeStyle='#684329';c.lineWidth=1.3;c.stroke();
+      if(x<COLS-1&&MAP[y][x+1]==='#'){c.fillStyle='#a57147';c.fillRect(px+tile-5,py+6,10,tile-14);}
+      if(y<ROWS-1&&MAP[y+1][x]==='#'){c.fillStyle='#a57147';c.fillRect(px+6,py+tile-8,tile-12,12);}
+      c.strokeStyle='#e3b77a';c.lineWidth=1.25;c.beginPath();c.moveTo(px+6,py+5);c.lineTo(px+25,py+5);c.stroke();
+      c.strokeStyle='#805230';c.lineWidth=1;c.beginPath();c.moveTo(px+5,py+18);c.lineTo(px+27,py+18);c.moveTo(px+13+(y%2)*7,py+7);c.lineTo(px+13+(y%2)*7,py+17);c.stroke();
+      if((x*7+y*11)%9===0){c.strokeStyle='#67462f88';c.beginPath();c.moveTo(px+24,py+6);c.lineTo(px+20,py+12);c.lineTo(px+23,py+14);c.lineTo(px+19,py+21);c.stroke();}
+      // A few dry tufts grow on the ruins, away from collectible dots.
+      if(x>0&&x<COLS-1&&y>0&&y<ROWS-1&&(x*5+y*3)%23===0){
+        c.strokeStyle='#5e613a';c.lineWidth=1.2;c.beginPath();c.moveTo(px+8,py+25);c.lineTo(px+5,py+18);c.moveTo(px+8,py+25);c.lineTo(px+9,py+16);c.moveTo(px+8,py+25);c.lineTo(px+13,py+20);c.stroke();
+      }
+    }
   }
-  c.fillStyle='#22392c';roundRect(c,8*tile+3,9*tile+1,3*tile-6,3*tile-2,8);c.fill();
-  c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#5e7855';c.fillText('GHOSTS',9.5*tile,10.6*tile);
+  c.fillStyle='#c79a5f';roundRect(c,8*tile+3,9*tile+1,3*tile-6,3*tile-2,8);c.fill();
+  c.strokeStyle='#a0714380';c.lineWidth=1;c.stroke();
+  c.strokeStyle='#b5875180';c.beginPath();c.moveTo(8*tile+9,10*tile);c.lineTo(11*tile-9,10*tile);c.moveTo(8*tile+9,11*tile);c.lineTo(11*tile-9,11*tile);c.stroke();
+  c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#75502f';c.fillText('GHOSTS',9.5*tile,10.6*tile);
 }
 drawMaze();
 function render(){
   const w=canvas.width,h=canvas.height;ctx.save();ctx.scale(w/(COLS*tile),h/(ROWS*tile));
   ctx.drawImage(mazeLayer,0,0);
   if(shake>0&&!reducedMotion)ctx.translate((Math.random()-.5)*shake*16,(Math.random()-.5)*shake*16);
-  for(const k of game.pellets){const [x,y]=k.split(',').map(Number);ctx.fillStyle='#dfd493';roundRect(ctx,(x+.5)*tile-2.1,(y+.5)*tile-2.1,4.2,4.2,1);ctx.fill();}
+  for(const k of game.pellets){const [x,y]=k.split(',').map(Number);ctx.fillStyle='#654125';ctx.beginPath();ctx.arc((x+.5)*tile,(y+.5)*tile,2.4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff2c4';ctx.beginPath();ctx.arc((x+.5)*tile-.5,(y+.5)*tile-.6,.85,0,Math.PI*2);ctx.fill();}
   for(const [k,kind] of game.powerups){const [x,y]=k.split(',').map(Number);drawPickup(ctx,(x+.5)*tile,(y+.5)*tile,tile*.95,kind,elapsed);}
   for(const g of game.ghosts){
     if(g.aim){
       const d=DIRS[g.aim.dir];let end={x:g.x,y:g.y};for(let k=1;k<25;k++){if(game.isWall(g.x+d.x*k,g.y+d.y*k))break;end={x:g.x+d.x*k,y:g.y+d.y*k};}
-      ctx.save();ctx.strokeStyle='#ff785a';ctx.globalAlpha=.5+(1-g.aim.time/g.aim.total)*.4;ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.lineDashOffset=-elapsed*25;ctx.beginPath();ctx.moveTo((g.x+.5)*tile,(g.y+.5)*tile);ctx.lineTo((end.x+.5)*tile,(end.y+.5)*tile);ctx.stroke();ctx.restore();
-      ctx.save();ctx.strokeStyle='#ff785a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc((game.player.x+.5)*tile,(game.player.y+.5)*tile,tile*.47,0,Math.PI*2);ctx.stroke();ctx.restore();
+      ctx.save();ctx.strokeStyle='#a92920';ctx.globalAlpha=.65+(1-g.aim.time/g.aim.total)*.35;ctx.lineWidth=2.5;ctx.setLineDash([5,7]);ctx.lineDashOffset=-elapsed*25;ctx.beginPath();ctx.moveTo((g.x+.5)*tile,(g.y+.5)*tile);ctx.lineTo((end.x+.5)*tile,(end.y+.5)*tile);ctx.stroke();ctx.restore();
+      ctx.save();ctx.strokeStyle='#a92920';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc((game.player.x+.5)*tile,(game.player.y+.5)*tile,tile*.47,0,Math.PI*2);ctx.stroke();ctx.restore();
     }
   }
-  for(const g of game.ghosts){ctx.save();if(g.respawnTime>0)ctx.globalAlpha=.35;drawGhost(ctx,(g.x+.5)*tile,(g.y+.5)*tile,tile,g.color,g.dir,elapsed,g.frightened,!!g.aim);if(g.stunTime>0){ctx.fillStyle='#d5e3c5';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('z z', (g.x+.5)*tile,(g.y+.1)*tile);}ctx.restore();}
-  const p=game.player;
-  ctx.save();if(game.invulnerable>0&&game.state==='playing')ctx.globalAlpha=.5+Math.sin(elapsed*15)*.25;
-  if(game.state!=='dead'&&game.state!=='gameOver')drawPlayer(ctx,(p.x+.5)*tile,(p.y+.5)*tile,tile,p.dir,paused?0:elapsed,game.powerTime>0);ctx.restore();
-  for(const r of game.rockets)drawRocket(ctx,(r.x+.5)*tile,(r.y+.5)*tile,tile*.85,r.dir,elapsed);
-  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max)*(p.smoke?.13:1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc((p.x+.5)*tile,(p.y+.5)*tile,p.size*tile*(p.smoke?(2.5-p.life)*2+1:1),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-  for(const p of popups){ctx.globalAlpha=Math.min(1,p.life*2);ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillStyle='#f8e177';ctx.strokeStyle='#102019';ctx.lineWidth=3;ctx.strokeText(p.text,(p.x+.5)*tile,(p.y+.5)*tile);ctx.fillText(p.text,(p.x+.5)*tile,(p.y+.5)*tile);}ctx.globalAlpha=1;
   for(const bubble of speechBubbles){
     const ghost=game.ghosts.find(g=>g.id===bubble.ghostId);
     const gx=((ghost?.x??bubble.x)+.5)*tile,gy=((ghost?.y??bubble.y)+.5)*tile;
@@ -900,12 +959,19 @@ function render(){
     const tipX=Math.max(bx+10,Math.min(bx+bw-10,gx));ctx.beginPath();ctx.moveTo(tipX-7,below?by+1:by+bh-1);ctx.lineTo(gx,gy+(below?tile*.48:-tile*.48));ctx.lineTo(tipX+7,below?by+1:by+bh-1);ctx.closePath();ctx.fill();ctx.stroke();
     roundRect(ctx,bx,by,bw,bh,7);ctx.fill();ctx.stroke();ctx.fillStyle='#182322';ctx.textAlign='center';ctx.font='bold 18px Arial,sans-serif';ctx.fillText('Allahu',bx+bw/2,by+21);ctx.fillText('akbar!',bx+bw/2,by+42);ctx.restore();
   }
+  for(const g of game.ghosts){ctx.save();if(g.respawnTime>0)ctx.globalAlpha=.35;drawGhost(ctx,(g.x+.5)*tile,(g.y+.5)*tile,tile,g.color,g.dir,elapsed,g.frightened,!!g.aim);if(g.stunTime>0){ctx.fillStyle='#5d3a23';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('z z', (g.x+.5)*tile,(g.y+.1)*tile);}ctx.restore();}
+  const p=game.player;
+  ctx.save();if(game.invulnerable>0&&game.state==='playing')ctx.globalAlpha=.5+Math.sin(elapsed*15)*.25;
+  if(game.state!=='dead'&&game.state!=='gameOver')drawPlayer(ctx,(p.x+.5)*tile,(p.y+.5)*tile,tile,p.dir,paused?0:elapsed,game.powerTime>0);ctx.restore();
+  for(const r of game.rockets)drawRocket(ctx,(r.x+.5)*tile,(r.y+.5)*tile,tile*.85,r.dir,elapsed);
+  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max)*(p.smoke?.13:1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc((p.x+.5)*tile,(p.y+.5)*tile,p.size*tile*(p.smoke?(2.5-p.life)*2+1:1),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+  for(const p of popups){ctx.globalAlpha=Math.min(1,p.life*2);ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillStyle='#f8e177';ctx.strokeStyle='#102019';ctx.lineWidth=3;ctx.strokeText(p.text,(p.x+.5)*tile,(p.y+.5)*tile);ctx.fillText(p.text,(p.x+.5)*tile,(p.y+.5)*tile);}ctx.globalAlpha=1;
   if(flash>0&&!reducedMotion){ctx.fillStyle='rgba(239,117,73,'+(flash*1.5)+')';ctx.fillRect(0,0,COLS*tile,ROWS*tile);}
   if(game.smokeTime>0){ctx.fillStyle='rgba(194,207,185,.06)';ctx.fillRect(0,0,COLS*tile,ROWS*tile);}
   ctx.restore();
 }
 function renderPreviews(){
-  const h=$('hero-preview').getContext('2d');h.clearRect(0,0,160,120);h.fillStyle='#c9cbb4';h.beginPath();h.ellipse(80,103,42,7,0,0,Math.PI*2);h.fill();drawPlayer(h,80,65,98,'right',elapsed*.5,game.state==='won');
+  const h=$('hero-preview').getContext('2d');h.clearRect(0,0,160,120);h.fillStyle='#d1b48d';h.beginPath();h.ellipse(80,103,42,7,0,0,Math.PI*2);h.fill();drawPlayer(h,80,65,98,'right',elapsed*.5,game.state==='won');
   const e=$('enemy-preview').getContext('2d');e.clearRect(0,0,240,140);drawGhost(e,64,78,68,'#ac91e9','right',elapsed,false,false);drawGhost(e,130,72,86,'#ee796d','right',elapsed,false,true);
   const c=$('pickup-preview').getContext('2d');c.clearRect(0,0,96,56);drawPickup(c,24,28,48,'cigarettes',elapsed);drawPickup(c,72,28,48,'energy',elapsed);
   const s=$('smoke-preview').getContext('2d');s.clearRect(0,0,56,56);drawSmokeCan(s,28,31,46);
