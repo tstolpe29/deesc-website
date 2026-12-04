@@ -844,7 +844,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(t
 window.addEventListener('nativepause',()=>{setPause(true);saveBest();});window.addEventListener('pagehide',saveBest);
 let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('install').hidden=false;});
 $('install').addEventListener('click',async()=>{if(!deferredInstall)return;await deferredInstall.prompt();deferredInstall=null;$('install').hidden=true;});
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:'){
+  const version=document.currentScript?.src?new URL(document.currentScript.src).searchParams.get('v'):null;
+  navigator.serviceWorker.register('./sw.js'+(version?'?v='+version:''),{scope:'./',updateViaCache:'none'}).catch(()=>{});
+}
 renderPreviews();updateHUD();requestAnimationFrame(frame);
 
 })();
