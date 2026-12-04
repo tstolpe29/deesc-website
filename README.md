@@ -6,7 +6,8 @@ Electronics and embedded-systems portfolio, hosted at https://deescproto.com.
 
 - `index.html`: the looping hardware tour, complete project notes, portfolio archive and studio information.
 - `people.html`: Finch Voice Assistant and Haptic Reminder.
-- `projects.html`: short explanations of smaller projects.
+- `projects.html`: short explanations of smaller projects, followed by the Pickmin arcade link.
+- `pickmin/`: Pickmin Goes to Iraq, a standalone mobile-friendly maze arcade game with touch and keyboard controls. It uses local static assets and needs no build step.
 - `about.html`: engineering background, capabilities and contact links.
 - `project.html?id=...`: project notes, documents and keyboard-accessible photo galleries.
 - `agent-chat.html`: DEESC Agent Chat overview and entry to the existing private workspace. One message goes to selected agents; a combined answer and the original discussion stay in one conversation.
