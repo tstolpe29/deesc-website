@@ -1037,7 +1037,7 @@ function createLeaderboard({onOpen = () => {}, onClose = () => {}} = {}) {
       if (highlightedId === entry.id) row.className = 'lb-your-score';
       const name = element('td', {}, entry.initials);
       const rowActions = element('div', {class:'lb-row-actions'});
-      const hide = element('button', {type:'button', class:'lb-secondary', 'aria-label':`Hide player ${entry.initials}`}, 'Hide player');
+      const hide = element('button', {type:'button', class:'lb-secondary', 'aria-label':`Hide player ${entry.initials}`}, 'Hide');
       const report = element('button', {type:'button', class:'lb-secondary', 'aria-label':`Report player ${entry.initials}`}, 'Report');
       hide.addEventListener('click', () => hideEntry(entry));
       report.addEventListener('click', () => openReport(entry));
