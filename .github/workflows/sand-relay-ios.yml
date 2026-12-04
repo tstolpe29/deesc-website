@@ -1,0 +1,80 @@
+name: Sand Relay iOS validation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/sand-relay/ios/**'
+      - '.github/workflows/sand-relay-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sand-relay-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-validation:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: native/sand-relay
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record runner and toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p ios/build/evidence
+          {
+            echo "Revision: $GITHUB_SHA"
+            sw_vers
+            uname -m
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-version
+          } | tee ios/build/evidence/toolchain.txt
+
+      - name: Compile unsigned simulator and device apps
+        run: |
+          set -euo pipefail
+          sh ios/check-ios.sh 2>&1 | tee ios/build/evidence/native-build.log
+
+      - name: Package unsigned apps for inspection
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent \
+            ios/build/Simulator/Build/Products/Debug-iphonesimulator/SandRelay.app \
+            ios/build/evidence/SandRelay-unsigned-simulator.app.zip
+          ditto -c -k --sequesterRsrc --keepParent \
+            ios/build/Device/Build/Products/Release-iphoneos/SandRelay.app \
+            ios/build/evidence/SandRelay-unsigned-device.app.zip
+
+      - name: Launch native iPhone and iPad simulator smoke checks
+        run: |
+          set -euo pipefail
+          bash ios/simulator-smoke.sh 2>&1 | tee ios/build/evidence/simulator-smoke.log
+
+      - name: Upload unsigned build and native launch evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sand-relay-native-${{ github.run_number }}
+          path: native/sand-relay/ios/build/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Record validation scope
+        if: always()
+        run: |
+          {
+            echo '## Sand Relay native validation'
+            echo 'Artifacts contain build logs, unsigned apps, and native launch screenshots when those steps succeed.'
+            echo 'No signing, App Store Connect access, upload, or release is performed.'
+            echo 'Physical-device controls, accessibility, offline behavior, and leaderboard acceptance remain manual checks.'
+          } >> "$GITHUB_STEP_SUMMARY"
