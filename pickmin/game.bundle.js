@@ -1758,7 +1758,7 @@ const highscores=createLeaderboard({
   onClose(){paused=leaderboardWasPaused||document.hidden;updateHUD();}
 });
 const operationNames=['LEVEL 1','LEVEL 2','LEVEL 3'];
-const radioLines=['Collect every dot and power-up to finish the level.','Turn a corner when a ghost takes aim.','Cigarette packs and energy drinks give 8 seconds of power.','Smoke stops ghosts for 3 seconds.','Rockets and bullets travel straight and stop at walls.','Find an AR-15 drop, then tap FIRE or press F.','Ammo drops appear randomly once you have the gun.'];
+const radioLines=['Collect every dot and power-up to finish the level.','Turn a corner when a terrorghost takes aim.','Cigarette packs and energy drinks give 8 seconds of power.','Smoke stops terrorghosts for 3 seconds.','Rockets and bullets travel straight and stop at walls.','Find an AR-15 drop, then tap FIRE or press F.','Ammo drops appear randomly once you have the gun.'];
 let radioIndex=0, radioAt=0;
 
 function wakeAudio(){
@@ -1830,7 +1830,7 @@ function onGameEvent(e){
   if(e.type==='ghostShot'){burst(e.x,e.y,'#a4eac6',15);speechBubbles=speechBubbles.filter(b=>b.ghostId!==e.ghostId);tone(220,.08,'triangle',.025,90);}
   if(e.type==='explosion'){burst(e.x,e.y,'#ffb84d',16);}
   if(e.type==='smoke'){tone(100,.35,'sawtooth',.018,35);notify('SMOKE ACTIVE',2);for(let i=0;i<30;i++){particles.push({x:e.x,y:e.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:2.5,max:2.5,color:'#a8b4a4',size:.3,smoke:true});}}
-  if(e.type==='ghostEaten'){tone(370,.18,'square',.028,1050);burst(e.x,e.y,'#c2a8ef',20);popups.push({x:e.x,y:e.y,text:'+'+e.points,life:1.2});notify('GHOST CAUGHT',1.8);}
+  if(e.type==='ghostEaten'){tone(370,.18,'square',.028,1050);burst(e.x,e.y,'#c2a8ef',20);popups.push({x:e.x,y:e.y,text:'+'+e.points,life:1.2});notify('TERRORGHOST CAUGHT',1.8);}
   if(e.type==='hit'){tone(280,.45,'sawtooth',.045,35);shake=.35;flash=.22;burst(e.x,e.y,'#f6d65b',25);notify(e.cause==='rocket'?'ROCKET HIT':e.cause==='bullet'?'BULLET HIT':'LIFE LOST',1.3);if(navigator.vibrate)navigator.vibrate([35,40,35]);}
   if(e.type==='respawn'){stopWeaponAudio();speechBubbles=[];notify('READY',1.8);}
   if(e.type==='levelComplete'||e.type==='won'){stopWeaponAudio();speechBubbles=[];jingle(true);saveBest();}
@@ -1861,13 +1861,13 @@ function showHelp(){
   if(helpOpen){closeHelp();return;}
   previousPaused=paused;paused=true;helpOpen=true;
   stopWeaponAudio();
-  showOverlay({kicker:'CONTROLS',title:'How to play',copy:'<span class="help-list"><strong>Movement</strong>Swipe, tap the D-pad, or use WASD / arrow keys. Turns queue at the next opening.<strong>Weapons</strong>Ghosts use an RPG 70% of the time and an AK-47 30%. AK-47 attacks fire three bullets. A sight warns of an attack. Turn a corner for cover. Shots travel straight and stop at walls.<strong>Pickups</strong>Cigarette packs and energy drinks let you catch ghosts for 8 seconds. Rockets and bullets still hurt.<strong>Your gun</strong>AR-15 drops appear randomly and stay for 12 seconds. Pick one up for 12 rounds. Tap FIRE or press F to shoot in the direction you face. Ammo drops add 8 rounds, up to 24. Your gun and ammo carry between lives and levels. Shooting sends a ghost back to spawn. Bonus drops are optional.<strong>Smoke</strong>Tap SMOKE or press Space to stop ghosts for 3 seconds. Flying shots keep moving.<strong>Levels</strong>Collect all dots and power-ups. Complete 3 levels with 3 lives. P / Esc pauses.</span>',button:'CLOSE',action:closeHelp});
+  showOverlay({kicker:'CONTROLS',title:'How to play',copy:'<span class="help-list"><strong>Movement</strong>Swipe, tap the D-pad, or use WASD / arrow keys. Turns queue at the next opening.<strong>Weapons</strong>Terrorghosts use an RPG 70% of the time and an AK-47 30%. AK-47 attacks fire three bullets. A sight warns of an attack. Turn a corner for cover. Shots travel straight and stop at walls.<strong>Pickups</strong>Cigarette packs and energy drinks let you catch terrorghosts for 8 seconds. Rockets and bullets still hurt.<strong>Your gun</strong>AR-15 drops appear randomly and stay for 12 seconds. Pick one up for 12 rounds. Tap FIRE or press F to shoot in the direction you face. Ammo drops add 8 rounds, up to 24. Your gun and ammo carry between lives and levels. Shooting sends a terrorghost back to spawn. Bonus drops are optional.<strong>Smoke</strong>Tap SMOKE or press Space to stop terrorghosts for 3 seconds. Flying shots keep moving.<strong>Levels</strong>Collect all dots and power-ups. Complete 3 levels with 3 lives. P / Esc pauses.</span>',button:'CLOSE',action:closeHelp});
   $('overlay').classList.add('help-view');updateHUD();
 }
 function closeHelp(){helpOpen=false;paused=previousPaused;if(['playing','dead'].includes(game.state)){if(paused)setPause(true);else hideOverlay();}else{lastState='';showState();}updateHUD();}
 function showState(){
   if(game.state===lastState||helpOpen)return;lastState=game.state;
-  if(game.state==='ready'){showOverlay({kicker:'PICKMIN GOES TO IRAQ',title:'Ready to play?',copy:'Collect the dots and avoid ghosts, rockets, and bullets.',button:'START GAME',action:start,foot:'3 LEVELS · 3 LIVES'});}
+  if(game.state==='ready'){showOverlay({kicker:'PICKMIN GOES TO IRAQ',title:'Ready to play?',copy:'Collect the dots and avoid terrorghosts, rockets, and bullets.',button:'START GAME',action:start,foot:'3 LEVELS · 3 LIVES'});}
   if(game.state==='levelComplete'){showOverlay({kicker:'LEVEL '+game.level,title:'Level complete',copy:'All dots collected.<br>Next: '+operationNames[game.level]+'.',button:'NEXT LEVEL',action:next,foot:'SCORE '+game.score.toLocaleString()+' · SMOKE REFILLED'});}
   if(game.state==='won'){showOverlay({kicker:'ALL LEVELS COMPLETE',title:'You win!',copy:'You completed all three levels.',button:'PLAY AGAIN',action:start,foot:'FINAL SCORE '+game.score.toLocaleString()+' · BEST '+best.toLocaleString()});burst(9,9,'#f8d54c',50);}
   if(game.state==='gameOver'){showOverlay({kicker:'LEVEL '+game.level,title:'Game over',copy:'No lives remaining.',button:'TRY AGAIN',action:start,foot:'SCORE '+game.score.toLocaleString()+' · BEST '+best.toLocaleString()});}
@@ -1926,7 +1926,7 @@ function drawMaze(){
   c.fillStyle='#c79a5f';roundRect(c,8*tile+3,9*tile+1,3*tile-6,3*tile-2,8);c.fill();
   c.strokeStyle='#a0714380';c.lineWidth=1;c.stroke();
   c.strokeStyle='#b5875180';c.beginPath();c.moveTo(8*tile+9,10*tile);c.lineTo(11*tile-9,10*tile);c.moveTo(8*tile+9,11*tile);c.lineTo(11*tile-9,11*tile);c.stroke();
-  c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#75502f';c.fillText('GHOSTS',9.5*tile,10.6*tile);
+  c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#75502f';c.fillText('TERRORGHOSTS',9.5*tile,10.6*tile);
 }
 drawMaze();
 function render(){
