@@ -14,3 +14,4 @@
 .overlay #primary{position:sticky;bottom:0;z-index:2}
 @media(max-height:760px) and (min-width:721px) and (min-height:531px){.overlay #hero-preview{display:none}.overlay-card{padding:16px}.overlay h2{font-size:30px;margin:12px 0}.overlay p{font-size:13px;margin-bottom:14px}.overlay .overlay-foot{display:none}.brief-text{font-size:14px;margin:18px 0 15px}.briefing h1{font-size:64px}.brief-foot{display:none}.objective{margin:13px 0}.objective p{font-size:12px}.arcade-layout{margin-top:16px}.topbar{height:58px}}
 @media(max-height:650px) and (max-width:720px) and (orientation:portrait){.game-column{max-width:min(100%,max(250px,calc((100svh - 306px)*19/21)))}.overlay #hero-preview{display:none}.overlay h2{font-size:26px}.overlay p{font-size:12px}.overlay-kicker{font-size:7px}.overlay-card{padding:12px}.overlay .overlay-foot{display:none}}
+#pickup-preview{width:66px;height:39px;flex-shrink:0}
