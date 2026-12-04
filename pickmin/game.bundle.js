@@ -2107,9 +2107,11 @@ for(const button of document.querySelectorAll('[data-dir]')){
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 window.addEventListener('keydown',e=>{if(highscores.isOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable)return;const dir=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(dir){e.preventDefault();move(dir);}else if(e.code==='Space'||e.key.toLowerCase()==='q'){if(game.state==='playing'&&!paused){e.preventDefault();if(!e.repeat)smoke();}}else if(e.key.toLowerCase()==='f'){if(game.state==='playing'&&!paused){e.preventDefault();if(!e.repeat)fire();}}else if(e.key==='Escape'||e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat){if(helpOpen)closeHelp();else setPause(!paused);}}});
 let swipe=null;
-canvas.addEventListener('pointerdown',e=>{if(e.isPrimary===false){swipe=null;return;}e.preventDefault();canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId};});
+const canvasPointers=new Set();
+canvas.addEventListener('pointerdown',e=>{canvasPointers.add(e.pointerId);if(canvasPointers.size>1){swipe=null;return;}e.preventDefault();canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId};});
 canvas.addEventListener('pointermove',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.max(Math.abs(dx),Math.abs(dy))>=16){move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');swipe={x:e.clientX,y:e.clientY,id:e.pointerId};}});
-canvas.addEventListener('pointerup',()=>swipe=null);canvas.addEventListener('pointercancel',()=>swipe=null);
+function endSwipe(e){canvasPointers.delete(e.pointerId);swipe=null;}
+canvas.addEventListener('pointerup',endSwipe);canvas.addEventListener('pointercancel',endSwipe);canvas.addEventListener('lostpointercapture',endSwipe);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(highscores.isOpen())leaderboardWasPaused=true;setPause(true);saveBest();}});
 window.addEventListener('nativepause',()=>{if(highscores.isOpen())leaderboardWasPaused=true;setPause(true);saveBest();});window.addEventListener('pagehide',saveBest);
 let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('install').hidden=false;});
