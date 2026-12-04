@@ -679,8 +679,8 @@ let audioCtx, lastChomp=0, paused=false, helpOpen=false, previousPaused=false;
 let particles=[], popups=[], shake=0, flash=0, toastTimer=0, lastState='ready', lastFrame=0, elapsed=0, lastHud=0;
 let primaryAction=()=>start(), secondaryAction=()=>{};
 let game = new Game({onEvent:onGameEvent});
-const operationNames=['SNACK RUN','DOUBLE ESPRESSO','THE LAST CRUMB'];
-const radioLines=['“Command, be advised.\nThe snacks are not optional.”','“We have secured the coffee.\nMorale is now a health hazard.”','“Requesting backup.\nAnd a little biscuit.”','“The plan is working.\nNobody remembers the plan.”','“That was a tactical detour.\nDefinitely not lost.”'];
+const operationNames=['LEVEL 1','LEVEL 2','LEVEL 3'];
+const radioLines=['Collect every dot to finish the level.','Turn a corner when you see a red sight.','Coffee lets you catch ghosts for 8 seconds.','Smoke stops ghosts for 3 seconds.','Rockets travel straight and stop at walls.'];
 let radioIndex=0, radioAt=0;
 
 function wakeAudio(){
@@ -705,17 +705,17 @@ function burst(x,y,color,count=14){
 function saveBest(){if(game.score>best){best=game.score;storage.set('pickmin-best-v1',best);}}
 function onGameEvent(e){
   if(e.type==='pellet'){if(elapsed-lastChomp>.075){tone(game.score%20===0?390:480,.055,'triangle',.045,190);lastChomp=elapsed;}if(game.score%80===0)burst(e.x,e.y,'#f8d54c',3);}
-  if(e.type==='power'){jingle();notify('ESPRESSO YOURSELF. CHASE THEM!',2.5);burst(e.x,e.y,'#a4eac6',24);}
+  if(e.type==='power'){jingle();notify('COFFEE POWER · 8 SECONDS',2.5);burst(e.x,e.y,'#a4eac6',24);}
   if(e.type==='aim'){tone(830,.07,'sine',.024,950);}
   if(e.type==='shoot'){tone(110,.2,'sawtooth',.023,40);burst(e.x,e.y,'#ef7549',6);}
   if(e.type==='explosion'){burst(e.x,e.y,'#ffb84d',16);}
-  if(e.type==='smoke'){tone(100,.35,'sawtooth',.018,35);notify('TACTICAL DISAPPEARING ACT',2);for(let i=0;i<30;i++){particles.push({x:e.x,y:e.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:2.5,max:2.5,color:'#a8b4a4',size:.3,smoke:true});}}
-  if(e.type==='ghostEaten'){tone(370,.18,'square',.028,1050);burst(e.x,e.y,'#c2a8ef',20);popups.push({x:e.x,y:e.y,text:'+'+e.points,life:1.2});notify(e.name.toUpperCase()+' NEEDS A MINUTE',1.8);}
-  if(e.type==='hit'){tone(280,.45,'sawtooth',.045,35);shake=.35;flash=.22;burst(e.x,e.y,'#f6d65b',25);notify(e.cause==='rocket'?'THAT WAS NOT A SUPPLY DROP.':'TACTICAL NAP. BRB.',1.3);if(navigator.vibrate)navigator.vibrate([35,40,35]);}
-  if(e.type==='respawn'){notify('NEW HELMET. SAME PLAN.',1.8);}
+  if(e.type==='smoke'){tone(100,.35,'sawtooth',.018,35);notify('SMOKE ACTIVE',2);for(let i=0;i<30;i++){particles.push({x:e.x,y:e.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:2.5,max:2.5,color:'#a8b4a4',size:.3,smoke:true});}}
+  if(e.type==='ghostEaten'){tone(370,.18,'square',.028,1050);burst(e.x,e.y,'#c2a8ef',20);popups.push({x:e.x,y:e.y,text:'+'+e.points,life:1.2});notify('GHOST CAUGHT',1.8);}
+  if(e.type==='hit'){tone(280,.45,'sawtooth',.045,35);shake=.35;flash=.22;burst(e.x,e.y,'#f6d65b',25);notify(e.cause==='rocket'?'ROCKET HIT':'LIFE LOST',1.3);if(navigator.vibrate)navigator.vibrate([35,40,35]);}
+  if(e.type==='respawn'){notify('READY',1.8);}
   if(e.type==='levelComplete'||e.type==='won'){jingle(true);saveBest();}
   if(e.type==='gameOver')saveBest();
-  if(e.type==='start'||e.type==='levelStart'){notify(operationNames[game.level-1]+' — GO!',2);jingle();}
+  if(e.type==='start'||e.type==='levelStart'){notify(operationNames[game.level-1],2);jingle();}
 }
 function start(){wakeAudio();paused=false;helpOpen=false;particles=[];popups=[];game.start();hideOverlay();lastState=game.state;updateHUD();$('primary').blur();}
 function next(){wakeAudio();paused=false;game.nextLevel();hideOverlay();lastState=game.state;updateHUD();}
@@ -730,36 +730,36 @@ function showOverlay({kicker,title,copy,button,action,foot='',secondary='',secon
 function setPause(value){
   if(!['playing','dead'].includes(game.state)||helpOpen)return;
   paused=value;
-  if(value)showOverlay({kicker:'TACTICAL TIMEOUT',title:'HOLD THAT<br>THOUGHT.',copy:'Your snacks are safe.<br>Stretch those thumbs. Take a sip.',button:'BACK TO IT',action:()=>setPause(false),foot:'P OR ESC TO RESUME',secondary:'RESTART OPERATION 01',secondaryFn:confirmRestart});
+  if(value)showOverlay({kicker:'PAUSE',title:'Paused',copy:'Resume when you are ready.',button:'RESUME',action:()=>setPause(false),foot:'P OR ESC TO RESUME',secondary:'RESTART GAME',secondaryFn:confirmRestart});
   else{wakeAudio();hideOverlay();}
   updateHUD();
 }
-function confirmRestart(){showOverlay({kicker:'A FRESH SET OF BAD IDEAS',title:'START OVER?',copy:'This run ends here. Your personal best stays saved.',button:'NEW RUN',action:()=>{saveBest();start()},secondary:'KEEP THIS RUN',secondaryFn:()=>setPause(true)});}
+function confirmRestart(){showOverlay({kicker:'RESTART',title:'Restart game?',copy:'Start again from Level 1. Your best score stays saved.',button:'RESTART',action:()=>{saveBest();start()},secondary:'CANCEL',secondaryFn:()=>setPause(true)});}
 function showHelp(){
   if(helpOpen){closeHelp();return;}
   previousPaused=paused;paused=true;helpOpen=true;
-  showOverlay({kicker:'FIELD MANUAL / READ IN A HURRY',title:'THE PLAN.',copy:'<span class="help-list"><strong>MOVE & MUNCH</strong>Swipe the maze, tap the D-pad, or use WASD / arrow keys. Turns queue at the next opening.<strong>DUCK THE ROCKETS</strong>A red sight gives you a warning. Turn a corner before launch. Rockets keep going straight.<strong>COFFEE = COURAGE</strong>Chase ghosts for 8 seconds. Rockets still hurt.<strong>SMOKE = SECOND CHANCE</strong>Tap SMOKE or Space. Ghosts stop for 3 seconds. Flying rockets keep moving.<strong>MISSION COMPLETE</strong>Clear every snack and coffee. Three operations, three lives. P / Esc pauses.</span>',button:'GOT IT',action:closeHelp});
+  showOverlay({kicker:'CONTROLS',title:'How to play',copy:'<span class="help-list"><strong>Movement</strong>Swipe, tap the D-pad, or use WASD / arrow keys. Turns queue at the next opening.<strong>Rockets</strong>A red sight warns of a shot. Turn a corner to avoid it. Rockets travel straight.<strong>Coffee</strong>Catch ghosts for 8 seconds. Rockets still hurt.<strong>Smoke</strong>Tap SMOKE or press Space to stop ghosts for 3 seconds. Flying rockets keep moving.<strong>Levels</strong>Collect all dots and coffee. Complete 3 levels with 3 lives. P / Esc pauses.</span>',button:'CLOSE',action:closeHelp});
   $('overlay').classList.add('help-view');updateHUD();
 }
 function closeHelp(){helpOpen=false;paused=previousPaused;if(['playing','dead'].includes(game.state)){if(paused)setPause(true);else hideOverlay();}else{lastState='';showState();}updateHUD();}
 function showState(){
   if(game.state===lastState||helpOpen)return;lastState=game.state;
-  if(game.state==='ready'){showOverlay({kicker:'WELCOME TO THE SNACK ZONE',title:'Snack. Dodge.<br>Repeat.',copy:'Grab the rations. Dodge the rockets.<br>Try to look like you have a plan.',button:"LET'S ROLL",action:start,foot:'3 OPERATIONS · 3 LIVES · QUESTIONABLE COFFEE'});}
-  if(game.state==='levelComplete'){showOverlay({kicker:'OPERATION '+String(game.level).padStart(2,'0')+' COMPLETE',title:'AREA<br>DESNACKED.',copy:'Every crumb accounted for.<br>Next up: '+operationNames[game.level]+'.',button:'NEXT OPERATION',action:next,foot:'SCORE '+game.score.toLocaleString()+' · SMOKE RESUPPLIED NEXT ROUND'});}
-  if(game.state==='won'){showOverlay({kicker:'ALL THREE OPERATIONS COMPLETE',title:'SNACK<br>HERO.',copy:'You came. You chomped. You over-caffeinated.<br>Command has awarded you one biscuit.',button:'ONE MORE RUN',action:start,foot:'FINAL SCORE '+game.score.toLocaleString()+' · BEST '+best.toLocaleString()});burst(9,9,'#f8d54c',50);}
-  if(game.state==='gameOver'){showOverlay({kicker:'DEBRIEF / HIGHLY CLASSIFIED',title:'CRUMBS<br>HAPPEN.',copy:'Even excellent helmets have limits.<br>Your next terrible plan awaits.',button:'REDEPLOY',action:start,foot:'SCORE '+game.score.toLocaleString()+' · BEST '+best.toLocaleString()});}
+  if(game.state==='ready'){showOverlay({kicker:'PICKMIN GOES TO IRAQ',title:'Ready to play?',copy:'Collect the dots and avoid ghosts and rockets.',button:'START GAME',action:start,foot:'3 LEVELS · 3 LIVES'});}
+  if(game.state==='levelComplete'){showOverlay({kicker:'LEVEL '+game.level,title:'Level complete',copy:'All dots collected.<br>Next: '+operationNames[game.level]+'.',button:'NEXT LEVEL',action:next,foot:'SCORE '+game.score.toLocaleString()+' · SMOKE REFILLED'});}
+  if(game.state==='won'){showOverlay({kicker:'ALL LEVELS COMPLETE',title:'You win!',copy:'You completed all three levels.',button:'PLAY AGAIN',action:start,foot:'FINAL SCORE '+game.score.toLocaleString()+' · BEST '+best.toLocaleString()});burst(9,9,'#f8d54c',50);}
+  if(game.state==='gameOver'){showOverlay({kicker:'LEVEL '+game.level,title:'Game over',copy:'No lives remaining.',button:'TRY AGAIN',action:start,foot:'SCORE '+game.score.toLocaleString()+' · BEST '+best.toLocaleString()});}
 }
 function updateHUD(){
   $('score').textContent=String(game.score).padStart(5,'0');$('best').textContent=String(Math.max(best,game.score)).padStart(5,'0');
   $('lives').textContent=Array.from({length:3},(_,i)=>i<game.lives?'♥':'♡').join(' ');$('lives').setAttribute('aria-label',game.lives+' lives remaining');
-  $('operation-label').textContent='OPERATION '+String(game.level).padStart(2,'0');
+  $('operation-label').textContent='LEVEL '+game.level;
   $('remaining').textContent=game.remaining+' LEFT';$('smoke-count').textContent='×'+game.smokeCharges;
   $('smoke').disabled=game.state!=='playing'||paused||game.smokeCharges<=0||game.smokeTime>0;
   $('pause').disabled=!['playing','dead'].includes(game.state)||helpOpen;
   $('pause').setAttribute('aria-label',paused?'Resume game':'Pause game');
   const power=game.powerTime>0,smoke=game.smokeTime>0;
   $('power-fill').style.width=(power?game.powerTime/8*100:smoke?game.smokeTime/3*100:0)+'%';$('power-fill').style.background=power?'#a4edcb':'#bac6ad';
-  $('status-copy').textContent=paused?'MISSION ON HOLD':power?'CAFFEINE COURAGE · '+Math.ceil(game.powerTime)+'s':smoke?'SMOKE COVER · '+Math.ceil(game.smokeTime)+'s':game.state==='dead'?'REISSUING YOUR HELMET…':'ALL SNACKS ARE MISSION CRITICAL';
+  $('status-copy').textContent=paused?'PAUSED':power?'COFFEE POWER · '+Math.ceil(game.powerTime)+'s':smoke?'SMOKE ACTIVE · '+Math.ceil(game.smokeTime)+'s':game.state==='dead'?'RESPAWNING…':'COLLECT ALL DOTS';
 }
 
 function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
@@ -780,7 +780,7 @@ function drawMaze(){
     }else if((x+y)%2===0){c.fillStyle='#ffffff02';c.fillRect(x*tile,y*tile,tile,tile);}
   }
   c.fillStyle='#22392c';roundRect(c,8*tile+3,9*tile+1,3*tile-6,3*tile-2,8);c.fill();
-  c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#5e7855';c.fillText('BEARD HQ',9.5*tile,10.6*tile);
+  c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#5e7855';c.fillText('GHOSTS',9.5*tile,10.6*tile);
 }
 drawMaze();
 function render(){
