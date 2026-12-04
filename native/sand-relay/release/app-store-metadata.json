@@ -1,0 +1,22 @@
+{
+  "status": "Draft listing for release candidate; no App Store record, signed build, or submission has been created.",
+  "locale": "en-US",
+  "name": "Sand Relay",
+  "subtitle": "Desert rover arcade challenge",
+  "keywords": "rover,desert,arcade,maze,robot,drones,pulse,repair,offline,score,challenge",
+  "promotionalText": "Keep a little repair rover moving through a desert full of restless sentry drones. Collect relay nodes, find cover, and chase your next best run.",
+  "description": "A repair rover. A dusty maze. Sentry drones with very poor manners.\n\nSand Relay is a quick arcade challenge set among desert ruins. Collect relay nodes, watch the drones' warning lines, and turn a corner before their pulses arrive. Clear every node and power pickup to reach the next stage. A faster white pickup sentry keeps familiar routes unpredictable.\n\nPick up batteries and coolant to overload your rover for eight seconds. Find a pulse upgrade to send drones back to their stations, or use JAM when you need room to move. Every shot counts, and a wall can be your best friend.\n\n• Three desert stages to master\n• Swipe or use the on-screen directional controls\n• Pulse shots, power pickups, and a limited JAM ability\n• Offline play with a personal best saved on your device\n• An optional online top five with three-letter initials\n\nNo ads, purchases, or login. The shared leaderboard needs an internet connection; the game itself does not.",
+  "whatsNew": "First release of Sand Relay.",
+  "primaryCategory": "Games",
+  "primaryGameSubcategory": "Arcade",
+  "secondaryGameSubcategory": "Action",
+  "marketingURL": "https://deescproto.com/sand-relay/",
+  "supportURL": "https://deescproto.com/sand-relay/support.html",
+  "privacyPolicyURL": "https://deescproto.com/sand-relay/privacy.html",
+  "supportEmail": "thomasstolpe424@gmail.com",
+  "proposedBundleIdentifier": "com.deescproto.sandrelay",
+  "proposedSKU": "sand-relay-ios",
+  "version": "1.0",
+  "build": "1",
+  "reviewNotes": "Sand Relay is a bundled, playable offline arcade game inside a native SwiftUI/WKWebView container. No login, purchase, or review account is required. Start a run from the opening screen; use the directional pad or swipe the maze. Collect all relay nodes and battery/coolant pickups to advance through three stages. PULSE fires after collecting the pulse upgrade. JAM temporarily stops sentry drones; shots already in flight continue. Help is available from the question-mark button. Sound respects the device silent switch.\n\nTOP 5 loads the shared leaderboard on request. Shared scores are off by default. Enable shared scores, then start a new run to register it with the HTTPS service. Submitting a qualifying score publishes three-letter initials and the score. Initials are filtered. The leaderboard provides reporting, hiding a player, and deletion of this installation's leaderboard data. Reporting is a separate voluntary action. Support and privacy links explain collection, retention, and contact options. Offline mode keeps the maze and local best available while online actions show an unavailable state.\n\nAll characters are fictional machines. One enemy is a faster white pickup sentry with no vehicle brand or logo. Pickups are batteries, coolant, relay nodes, and pulse upgrades. Combat uses stylized energy pulses without blood or realistic injuries. There are no ads, in-app purchases, or third-party voice recordings."
+}

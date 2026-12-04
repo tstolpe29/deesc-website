@@ -1,0 +1,39 @@
+SAND RELAY — WEB AND SERVICE VALIDATION
+December 4, 2026
+
+Web/native runtime asset version: 605fbf6ca59c
+GitHub release source: c48d2a26457c44f317c6220248d57e56b37b0628
+Web: https://deescproto.com/sand-relay/
+Score service source: 6503ca2b97fea6537cc746145d711ba684e199cc
+Score service deployment: appgdep_6b13201747608191a4f14ef7d6c31fae
+
+Automated evidence
+- 90 game tests passed; full output in web-tests.txt.
+- 22 backend/owner-CLI tests passed using actual SQLite; output in backend-tests.txt.
+- Native Game resources match the curated web delivery byte-for-byte.
+- Offline navigation, cached support/privacy pages, and native local return links pass.
+- White pickup movement is 25% faster at normal speed, remains slower than the rover,
+  responds to JAM/overload, and retains its identity after respawn/restart.
+
+Local browser checks
+- Reviewed the game and leaderboard at a 375 x 667 viewport.
+- Confirmed centered direction controls and readable overflow in score/report forms.
+- Used a local-only fixture to submit QAT / 1200, receive rank one, hide a player,
+  send a fixed-reason report, and delete the installation's records.
+- Verified successful deletion disabled sharing and allowed a fresh public refresh.
+- The fixture and artificial start/finish controls were not copied to production.
+
+Production checks
+- Final asset version 605fbf6ca59c served over HTTPS.
+- Start, direction input, score increments, JAM, pause, and personal-best persistence worked.
+- TOP 5 fetched a live empty board; local play remained the default.
+- Privacy page and explicit return to index.html worked; no browser console warnings/errors.
+- /pickmin/ serves a redirect to /sand-relay/; the DEESC project page uses the new link.
+- Public leaderboard returned HTTP 200; unauthenticated moderation returned 401.
+- The private moderator script authenticated and returned no open reports.
+- Native-style Origin:null run registration and private deletion succeeded.
+- A disallowed origin was rejected with HTTP 403. No public test score was submitted.
+
+Limits
+Browser checks and service requests do not replace physical iPhone/iPad testing.
+See NATIVE_VALIDATION.md and RELEASE_CHECKLIST.md for native evidence and release gates.

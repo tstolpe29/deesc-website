@@ -1,0 +1,30 @@
+✔ private tokens bind runs, public identity is stable, legacy clients still work, and tokens never leak (44.5579ms)
+✔ offensive initials are rejected before claiming a run and legacy offensive entries are not served (23.8942ms)
+✔ reports survive score pruning, require fixed reasons and identity, and deduplicate concurrent retries (19.0056ms)
+✔ report daily and total caps are atomic and retries succeed at capacity (16.1137ms)
+✔ moderation requires a server secret and no Origin; dismissal and removal are review actions, not public votes (14.8039ms)
+✔ block removes all actor scores, rejects future runs, survives user deletion for 90 days, and expires (8.4445ms)
+✔ deletion removes only own runs, scores and reports by or about the actor; it is safely repeatable (10.1108ms)
+✔ report retention cleanup is bounded to 100 and expired reports are never exposed for review (2.5209ms)
+✔ block capacity refuses a new block without deleting its target score, while an existing block can renew (15.7582ms)
+✔ owner CLI lists and removes a reported local score through the real authenticated Worker (262.6697ms)
+✔ owner CLI rejects unsafe endpoints and missing credentials without exposing secrets (66.8622ms)
+✔ empty leaderboard has no seeded scores and CORS is restricted to approved origins (52.479ms)
+✔ run registration is idempotent and preserves its original start and expiration (7.5891ms)
+✔ top five sorts descending, earlier submissions win ties, and a pruned retry cannot reenter (14.538ms)
+✔ concurrent independent submissions atomically keep exactly the best five (15.1507ms)
+✔ concurrent retries submit one row; conflicting replays return conflict (13.1207ms)
+✔ invalid scores, initials, outcomes, duration and bodies cannot mutate the leaderboard (7.7659ms)
+✔ server elapsed time, expired runs and unknown runs are enforced (4.9586ms)
+✔ expired-run cleanup is bounded and surviving high scores outlive run records (5.5186ms)
+✔ registration cap is atomic under concurrency, preserves retries and recovers after expiry (24.4532ms)
+✔ a failed transaction rolls back its run claim and score, returning a sanitized error (2.6761ms)
+✔ unknown endpoints, wrong methods and unavailable storage fail cleanly (1.72ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 417.8074
