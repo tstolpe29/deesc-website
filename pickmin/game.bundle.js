@@ -1739,9 +1739,115 @@ function createLeaderboard({onOpen = () => {}, onClose = () => {}} = {}) {
 return {createLeaderboard};
 })();
 const {createLeaderboard}=leaderboard;
+const touch=(()=>{
+// Older WebKit can ignore touch-action: manipulation for double-tap zoom.
+// These controls already act on pointerdown; suppressing a second touchend
+// therefore does not delay their action or interfere with ordinary click controls.
+function installTouchZoomGuard(root = document) {
+  const surfaces = '#game, .dir, #fire, #smoke';
+  const passive = {passive:true}, activeEnd = {passive:false};
+  let contact = null, previousTap = null, multiTouch = false, latestTime = -Infinity;
+
+  const list = value => Array.from(value || []);
+  const point = touch => Number.isFinite(touch?.clientX) && Number.isFinite(touch?.clientY);
+  const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  function surface(target) {
+    const element = target?.closest ? target : target?.parentElement;
+    if (!element?.closest || element.isContentEditable || element.closest('input, textarea, select, a, [contenteditable]')) return null;
+    const result = element.closest(surfaces);
+    if (!result) return null;
+    const button = element.closest('button');
+    if (button && button !== result) return null;
+    if (typeof root.contains === 'function' && !root.contains(result) && root !== result) return null;
+    return result;
+  }
+  function timestamp(event) {
+    const time = event.timeStamp;
+    // Ignore delayed events from a previous contact, including reused identifiers.
+    if (!Number.isFinite(time) || time < latestTime) return null;
+    latestTime = time;
+    return time;
+  }
+  function clear(blocked = false) {
+    contact = null;
+    previousTap = null;
+    multiTouch = blocked;
+  }
+
+  function start(event) {
+    const time = timestamp(event);
+    if (time === null) return;
+    const touches = list(event.touches), changed = list(event.changedTouches);
+    if (touches.length !== 1 || changed.length !== 1) { clear(touches.length > 0); return; }
+    const touch = touches[0], element = surface(event.target);
+    if (touch.identifier !== changed[0].identifier || !point(touch) || !element) { clear(false); return; }
+    // A new touchstart with only one live contact proves the prior contacts lifted,
+    // even if their final event was lost while the page was interrupted.
+    if (multiTouch || contact) previousTap = null;
+    multiTouch = false;
+    contact = {identifier:touch.identifier, element, clientX:touch.clientX, clientY:touch.clientY, time, moved:false};
+  }
+
+  function move(event) {
+    if (timestamp(event) === null) return;
+    const touches = list(event.touches);
+    if (touches.length !== 1) { clear(touches.length > 0); return; }
+    if (multiTouch || !contact) return;
+    const touch = touches[0];
+    if (touch.identifier !== contact.identifier || !point(touch)) { clear(true); return; }
+    if (distance(touch, contact) > 10) { contact.moved = true; previousTap = null; }
+  }
+
+  function end(event) {
+    const time = timestamp(event);
+    if (time === null) return;
+    const touches = list(event.touches);
+    if (touches.length > 0) { clear(true); return; }
+    if (multiTouch) { clear(false); return; }
+    if (!contact) return;
+    const changed = list(event.changedTouches);
+    // An unrelated late end must not finish the currently tracked finger.
+    if (changed.length !== 1 || changed[0].identifier !== contact.identifier) return;
+    const touch = changed[0], candidate = contact;
+    contact = null;
+    const duration = time - candidate.time;
+    if (!point(touch) || candidate.moved || duration < 0 || duration > 300 || distance(touch, candidate) > 10 || surface(event.target) !== candidate.element) {
+      previousTap = null;
+      return;
+    }
+    const secondTap = previousTap && previousTap.element === candidate.element &&
+      time - previousTap.time >= 0 && time - previousTap.time <= 350 && distance(touch, previousTap) <= 24;
+    if (secondTap) {
+      if (event.cancelable) event.preventDefault();
+      previousTap = null;
+    } else previousTap = {element:candidate.element, clientX:touch.clientX, clientY:touch.clientY, time};
+  }
+
+  function cancel(event) {
+    if (timestamp(event) === null) return;
+    clear(list(event.touches).length > 0);
+  }
+
+  root.addEventListener('touchstart', start, passive);
+  root.addEventListener('touchmove', move, passive);
+  root.addEventListener('touchcancel', cancel, passive);
+  root.addEventListener('touchend', end, activeEnd);
+  return () => {
+    root.removeEventListener('touchstart', start, passive);
+    root.removeEventListener('touchmove', move, passive);
+    root.removeEventListener('touchcancel', cancel, passive);
+    root.removeEventListener('touchend', end, activeEnd);
+    clear(false);
+  };
+}
+
+return {installTouchZoomGuard};
+})();
+const {installTouchZoomGuard}=touch;
 
 const $ = id => document.getElementById(id);
 const canvas = $('game'), ctx = canvas.getContext('2d', {alpha:false});
+installTouchZoomGuard(document);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const storage = {get(k,f){try{return localStorage.getItem(k)??f}catch{return f}},set(k,v){try{localStorage.setItem(k,String(v))}catch{}}};
 let best = Number(storage.get('pickmin-best-v1','0')) || 0;
@@ -1986,7 +2092,9 @@ function move(dir){if(game.state!=='playing'||paused)return;wakeAudio();game.tur
 function smoke(){if(paused)return;wakeAudio();game.smoke();}
 function fire(){if(paused||game.state!=='playing')return;wakeAudio();game.fire();updateHUD();}
 $('primary').addEventListener('click',()=>primaryAction());$('secondary').addEventListener('click',()=>secondaryAction());
-$('pause').addEventListener('click',()=>setPause(!paused));$('help').addEventListener('click',showHelp);$('smoke').addEventListener('click',smoke);
+$('pause').addEventListener('click',()=>setPause(!paused));$('help').addEventListener('click',showHelp);
+$('smoke').addEventListener('pointerdown',e=>{e.preventDefault();smoke();});
+$('smoke').addEventListener('click',e=>{if(e.detail===0)smoke();});
 $('fire').addEventListener('pointerdown',e=>{e.preventDefault();fire();});
 $('fire').addEventListener('click',e=>{if(e.detail===0)fire();});
 function updateSoundButton(){$('sound').classList.toggle('muted',!soundEnabled);$('sound').setAttribute('aria-pressed',String(soundEnabled));$('sound').setAttribute('aria-label',soundEnabled?'Turn sound off':'Turn sound on');}
@@ -1999,7 +2107,7 @@ for(const button of document.querySelectorAll('[data-dir]')){
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 window.addEventListener('keydown',e=>{if(highscores.isOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable)return;const dir=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(dir){e.preventDefault();move(dir);}else if(e.code==='Space'||e.key.toLowerCase()==='q'){if(game.state==='playing'&&!paused){e.preventDefault();if(!e.repeat)smoke();}}else if(e.key.toLowerCase()==='f'){if(game.state==='playing'&&!paused){e.preventDefault();if(!e.repeat)fire();}}else if(e.key==='Escape'||e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat){if(helpOpen)closeHelp();else setPause(!paused);}}});
 let swipe=null;
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId};});
+canvas.addEventListener('pointerdown',e=>{if(e.isPrimary===false){swipe=null;return;}e.preventDefault();canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId};});
 canvas.addEventListener('pointermove',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.max(Math.abs(dx),Math.abs(dy))>=16){move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');swipe={x:e.clientX,y:e.clientY,id:e.pointerId};}});
 canvas.addEventListener('pointerup',()=>swipe=null);canvas.addEventListener('pointercancel',()=>swipe=null);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(highscores.isOpen())leaderboardWasPaused=true;setPause(true);saveBest();}});
