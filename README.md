@@ -15,7 +15,7 @@ Electronics and embedded-systems portfolio, hosted at https://deescproto.com.
 
 ## Editing
 
-GitHub Pages serves the checked-in static files. The home page renders the original drone, HITL and board models alongside the AERIS aircraft, handset and four PCB models with Three.js. The same project renderer powers both the inline notes and the individual project URLs. Its editable scene code lives in `flight-src/`. After editing it, run `npm ci` and `npm run build` in that directory to regenerate the browser bundles in `flight/`. The WebP stills provide corresponding desktop and mobile views for all twelve hardware scenes when WebGL is unavailable. Shared project records are in `projects-data.js`; the listing pages contain their own HTML for immediate loading. Update both when changing a project summary. Shared styling is in `styles.css`.
+GitHub Pages serves the checked-in static files. The home page renders the quadcopter, HITL and board models with Three.js. The same project renderer powers both the inline notes and the individual project URLs. Its editable scene code lives in `flight-src/`. After editing it, run `npm ci` and `npm run build` in that directory to regenerate the browser bundles in `flight/`. The WebP stills provide corresponding desktop and mobile views for all six hardware scenes when WebGL is unavailable. Shared project records are in `projects-data.js`; the listing pages contain their own HTML for immediate loading. Update both when changing a project summary. Shared styling is in `styles.css`.
 
 Keep `CNAME` unchanged to preserve the custom domain. Root-level `photo-*.webp` files are optimized portfolio photos. The original galleries and engineering documents remain in `assets/`.
 
@@ -29,15 +29,9 @@ Run the dependency-free public-page checks with `node --test tests/*.test.mjs`. 
 
 The gallery supports keyboard navigation with Left/Right and Escape. The mobile navigation, semantic headings, skip link and reduced-motion styles are included in the site.
 
-## AERIS speed-drone study
+## December 5, 2026 — original hardware tour
 
-The opening scene now includes the AERIS Rev B aircraft beside the existing drone and HITL board. Six additional scroll chapters show its airframe, flight controller, 4-in-1 ESC, assembled handset, remote mainboard and receiver carrier. The existing orbit, pause, reduced-motion, reading-rail and return-to-opening behavior applies to the expanded tour. The scene navigation scrolls horizontally on smaller displays.
-
-The AERIS dossier is inline at `#aeris-notes` and available separately at `project.html?id=aeris-speed-platform`. It includes CAD views, the four PCB descriptions, original-source attribution and downloadable engineering files. These are engineering prototypes: physical testing, ESC firmware qualification and remaining FC/ESC review findings are outstanding; top speed is unverified.
-
-`assets/downloads/AERIS5-RevB-electronics.zip` contains the four KiCad projects, libraries, firmware, BOMs and review notes. Redundant third-party vendor datasheet caches are omitted; source references and all project dependencies are retained. The mechanical ZIP contains the parametric source, STEP, printable STL, cutting DXF, assembly drawings and mechanical BOM. The BOM ZIP gathers the system, mechanical and four PCB lists. The two drawing/build PDFs also have direct links. These downloads are subsets of the frozen Rev B package, so its whole-package checksum manifest is not included.
-
-Web models are display derivatives of the engineering CAD, not fabrication geometry. Propeller blade representations are illustrative; the engineering model's swept-volume reservations are omitted from the display. Source assets and export notes are in `flight/`; rebuild JavaScript with `npm ci` followed by `npm run build` in `flight-src/`.
+The AERIS project has been removed from the home page, scene navigation and project catalogue. The original six-scene drone and HITL tour retains scrolling, orbit controls, pause, reduced-motion support, reader-rail views and the return-to-opening loop. Desktop and mobile fallback images show the original hardware.
 
 ## November 2, 2026 update
 

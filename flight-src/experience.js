@@ -18,7 +18,6 @@ let scrollQueued = false;
 const tail = document.querySelector(".loop-tail");
 const readerStart = document.querySelector("#field-notes");
 const airframeNotes = document.querySelector("#airframe-notes");
-const aerisNotes = document.querySelector("#aeris-notes");
 const archive = document.querySelector("#portfolio");
 const lastChapter = chapters.length - 1;
 let returning = false;
@@ -35,8 +34,6 @@ function dossierChapter(section, cardPoses, fallback) {
   return fallback;
 }
 function readingChapter() {
-  if (aerisNotes?.getBoundingClientRect().top <= innerHeight * 0.35)
-    return dossierChapter(aerisNotes, [7, 8, 10, 11], 6);
   if (airframeNotes.getBoundingClientRect().top > innerHeight * 0.35)
     return 5;
   return dossierChapter(airframeNotes, [3, 2, 4, 4], 1);

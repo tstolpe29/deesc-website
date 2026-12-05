@@ -6,7 +6,6 @@
   const anchors = {
     "modular-drone-platform": "airframe-notes",
     "hitl-test-platform": "field-notes",
-    "aeris-speed-platform": "aeris-notes",
   };
 
   function render(host, project) {
