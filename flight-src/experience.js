@@ -34,8 +34,15 @@ function dossierChapter(section, cardPoses, fallback) {
   return fallback;
 }
 function readingChapter() {
-  if (airframeNotes.getBoundingClientRect().top > innerHeight * 0.35)
-    return 5;
+  if (airframeNotes.getBoundingClientRect().top > innerHeight * 0.35) {
+    // The addon shares a grid row with storage, so prioritize it over that card.
+    const addon = readerStart.querySelector(".dossier")?.shadowRoot
+      ?.querySelectorAll(".hardware-card")[3];
+    const bounds = addon?.getBoundingClientRect();
+    if (bounds && bounds.top < innerHeight * 0.65 && bounds.bottom > innerHeight * 0.35)
+      return 6;
+    return dossierChapter(readerStart, [5, 5, 5, 6], 5);
+  }
   return dossierChapter(airframeNotes, [3, 2, 4, 4], 1);
 }
 function revealActiveLink() {

@@ -1023,6 +1023,17 @@ window.DEESC_PROJECTS = [
           "Accessible programming and spare-GPIO headers",
           "Dedicated paths for PDB and ESC communication"
         ]
+      },
+      {
+        "index": "04",
+        "title": "DAQ Lite · ADC / DAC addon",
+        "role": "Stimulus, voltage & temperature",
+        "body": "DAQ Lite, designed by Jon Tolden, combines DAC test signals, ADC response capture and three K-type thermocouple inputs for temperature monitoring. A planned SPI link to HITL will pair electrical measurements with thermal response during repeatable tests.",
+        "details": [
+          "STM32G474 analog I/O controller",
+          "Two DAC outputs and four conditioned voltage inputs",
+          "Hardware design; acquisition and integration firmware planned"
+        ]
       }
     ],
     "routeExplorer": true,

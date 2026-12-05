@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createSignalField } from "./signal-field.js";
 
@@ -9,7 +10,7 @@ const lerp = THREE.MathUtils.lerp;
 
 // A pose holds screen-relative x, y, width, pitch, yaw, bank and depth.
 // Unlisted objects recede between chapters and stop drawing once out of sight.
-const rigNames = ["drone", "board", "pdb", "fc", "esc"];
+const rigNames = ["drone", "board", "pdb", "fc", "esc", "daq"];
 const desktop = [
   {
     drone: [0.10, 0.18, 0.35, 0.59, -0.44, -0.12, 0],
@@ -20,6 +21,7 @@ const desktop = [
   { fc: [0.18, 0.02, 0.405, 0.98, -0.29, 0.16, 0] },
   { esc: [0.173, 0.015, 0.46, 0.96, 0.36, -0.26, 0] },
   { board: [0.17, 0.015, 0.44, 0.98, -0.37, -0.17, 0] },
+  { daq: [0.17, 0.015, 0.42, 0.98, -0.37, -0.17, 0] },
 ];
 const portrait = [
   {
@@ -31,6 +33,7 @@ const portrait = [
   { fc: [0, -0.085, 0.79, 1.05, -0.29, 0.17, 0] },
   { esc: [0, -0.08, 0.85, 0.98, 0.36, -0.26, 0] },
   { board: [0.01, -0.105, 0.79, 0.98, -0.37, -0.17, 0] },
+  { daq: [0.01, -0.105, 0.79, 0.98, -0.37, -0.17, 0] },
 ];
 const outAbove = [0.65, 0.68, 0.095, 0.28, 1.7, -0.55, -4];
 const inBelow = [0.62, -0.54, 0.075, 0.24, -1.45, -0.44, -4];
@@ -77,12 +80,23 @@ export async function createViewer(canvas, stage) {
   const updateField = createSignalField(THREE, scene);
   const sweep = { value: 1.05 };
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const rigs = new Map();
   const rotors = [];
   async function loadRig(type) {
     const { scene: model } = await loader.loadAsync(
       new URL("flight/" + type + ".glb", document.baseURI).href,
     );
+    if (type === "daq") {
+      // The supplied DAQ visual uses metres; existing board rigs span two units.
+      model.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const scale = 2 / Math.max(size.x, size.z);
+      model.scale.setScalar(scale);
+      model.position.copy(center).multiplyScalar(-scale);
+    }
     finishModel(model, sweep);
     const cradle = new THREE.Group();
     cradle.rotation.order = "ZXY";
@@ -253,7 +267,7 @@ export async function createViewer(canvas, stage) {
   resize();
   frameScene();
   // Prefetch the remaining board scenes after the opening is ready.
-  for (const type of ["pdb", "fc", "esc"]) requestRig(type);
+  for (const type of ["pdb", "fc", "esc", "daq"]) requestRig(type);
   pumpModels();
   return {
     setPaused(value) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080c09">
   <title>Flight Systems — DEESC</title>
-  <meta name="description" content="Explore DEESC’s quadcopter and HITL test board, with floating CAD models and a scroll through their electronics.">
+  <meta name="description" content="Explore DEESC’s quadcopter, HITL test board and ADC/DAC addon, with floating board visuals and a scroll through their electronics.">
   <link rel="canonical" href="https://deescproto.com/">
   <meta property="og:title" content="Flight Systems — DEESC">
   <meta property="og:description" content="A quadcopter, a test bench and the electronics inside. An interactive hardware study by DEESC.">
@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/brand/deesc-icon.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="flight/archivo.woff2">
   <link rel="preload" as="image" href="flight/system.webp" media="(min-width:751px), (max-height:480px)">
-  <link rel="stylesheet" href="flight/field.css?v=20261205">
+  <link rel="stylesheet" href="flight/field.css?v=20261205-daq">
   <link rel="stylesheet" href="flight/studio.css?v=mail">
 </head>
 <body>
@@ -24,7 +24,7 @@
 </header>
 <main>
   <div class="journey" id="experience">
-    <div class="anchors" aria-hidden="true"><i id="system"></i><i id="airframe"></i><i id="pdb"></i><i id="fc"></i><i id="esc"></i><i id="bench"></i></div>
+    <div class="anchors" aria-hidden="true"><i id="system"></i><i id="airframe"></i><i id="pdb"></i><i id="fc"></i><i id="esc"></i><i id="bench"></i><i id="daq"></i></div>
     <div class="stage">
       <div class="world" aria-hidden="true"><div class="poster"></div><canvas id="scene"></canvas></div>
       <div class="copy-zone">
@@ -62,6 +62,12 @@
           <p class="overline"><i></i> HUMAN IN THE LOOP</p>
           <h2>Test <br>bench<span>.</span></h2>
           <p class="lede">The six-layer interface that connects the drone electronics to the test bench.</p>
+          <a href="#daq" class="action"><span class="scan-mark" aria-hidden="true"></span> Meet the analog addon</a>
+        </section>
+        <section class="chapter" data-chapter="6" inert aria-hidden="true">
+          <p class="overline"><i></i> ADC / DAC · HITL ADDON</p>
+          <h2>Stimulate.<br>Measure<span>.</span></h2>
+          <p class="lede">DAQ Lite combines DAC test signals, ADC response capture and three K-type thermocouple inputs, with a planned SPI link to HITL.</p>
           <a href="#field-notes" class="action"><span class="scan-mark" aria-hidden="true"></span> Explore the project notes</a>
         </section>
       </div>
@@ -69,7 +75,7 @@
       <a class="callout drone-tag" href="#airframe" aria-label="Focus on the airframe"><b></b> AIRFRAME</a>
       <a class="callout board-tag" href="#bench" aria-label="Focus on the HITL board"><b></b> HITL BOARD</a>
       <div class="deck">
-        <div class="sequence"><span class="deck-label">Scene</span><nav aria-label="Flight sequence"><a href="#system" aria-current="step">System</a><a href="#airframe">Airframe</a><a href="#pdb">PDB</a><a href="#fc">FC</a><a href="#esc">ESC</a><a href="#bench">HITL</a></nav></div>
+        <div class="sequence"><span class="deck-label">Scene</span><nav aria-label="Flight sequence"><a href="#system" aria-current="step">System</a><a href="#airframe">Airframe</a><a href="#pdb">PDB</a><a href="#fc">FC</a><a href="#esc">ESC</a><a href="#bench">HITL</a><a href="#daq">ADC / DAC</a></nav></div>
         <div class="controls"><span class="drag-tip">Drag to orbit</span><button id="motion" type="button" aria-label="Pause rotation" aria-pressed="false"><span class="pause-glyph" aria-hidden="true"></span><span class="motion-text">Pause</span></button></div>
       </div>
       <div class="progress" aria-hidden="true"><i></i></div>
@@ -114,8 +120,8 @@
 <div class="loop-tail" aria-hidden="true"></div>
 <template id="gallery-dialog"><dialog class="lightbox" aria-label="Project image viewer"><div class="lightbox-toolbar"><span id="lightboxCount"></span><button class="lightbox-close" aria-label="Close image viewer">Close ×</button></div><div class="lightbox-body"><button class="lightbox-prev" aria-label="Previous image">‹</button><figure><img id="lightboxImage" alt=""><figcaption id="lightboxCaption"></figcaption></figure><button class="lightbox-next" aria-label="Next image">›</button></div></dialog></template>
 <noscript><div class="static-index"><a href="project.html?id=hitl-test-platform">HITL project notes</a> · <a href="project.html?id=modular-drone-platform">Airframe project notes</a> · <a href="people.html">Personal devices</a> · <a href="projects.html">Other projects</a></div></noscript>
-<script src="projects-data.js?v=20261205"></script><script src="project.js?v=20261205"></script><script src="flight/reader.js?v=20261205"></script>
-<script type="module" src="flight/experience.js?v=20261205"></script>
+<script src="projects-data.js?v=20261205-daq"></script><script src="project.js?v=20261205"></script><script src="flight/reader.js?v=20261205"></script>
+<script type="module" src="flight/experience.js?v=20261205-daq"></script>
 <noscript><style>.journey{height:auto}.stage{position:relative}.deck,.nav-notes,.action,.orbit-area,.loop-tail,.reader-section,.archive{display:none}.static-index{padding:24px var(--pad)}</style></noscript>
 </body>
 </html>
