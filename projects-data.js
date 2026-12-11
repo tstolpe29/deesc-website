@@ -953,6 +953,10 @@ window.DEESC_PROJECTS = [
         "caption": "HITL 3D assembly render showing the controller and connector arrangement."
       },
       {
+        "src": "photo-dac-expansion.webp",
+        "caption": "DAC expansion board, designed entirely by Jon Tolden."
+      },
+      {
         "src": "photo-hitl-bench.webp",
         "caption": "HITL board powered and connected during bench testing."
       },
@@ -1028,7 +1032,7 @@ window.DEESC_PROJECTS = [
         "index": "04",
         "title": "DAQ Lite · ADC / DAC addon",
         "role": "Stimulus, voltage & temperature",
-        "body": "DAQ Lite, designed by Jon Tolden, combines DAC test signals, ADC response capture and three K-type thermocouple inputs for temperature monitoring. A planned SPI link to HITL will pair electrical measurements with thermal response during repeatable tests.",
+        "body": "DAQ Lite, designed entirely by Jon Tolden, combines DAC test signals, ADC response capture and three K-type thermocouple inputs for temperature monitoring. A planned SPI link to HITL will pair electrical measurements with thermal response during repeatable tests.",
         "details": [
           "STM32G474 analog I/O controller",
           "Two DAC outputs and four conditioned voltage inputs",
