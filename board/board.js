@@ -207,6 +207,14 @@ async function loadBoard(){
   clearPreviews();active=data;showDesk(true);render();loadPreviews();
  }catch(e){
   if(!token||request!==seq)return;
+  if(threadId&&e.status===404){
+   // A shared bookmark or another tab may still point at a removed discussion.
+   history.replaceState(null,'','#all');
+   threadId='';route='all';offset=0;query='';$('search').value='';
+   active=null;clearPreviews();$('list').textContent='';$('side').textContent='';
+   pop('That discussion is unavailable. Showing all discussions.');
+   return loadBoard();
+  }
   clearPreviews();showDesk(true);nav();$('heading').innerHTML='<a href="#all">All discussions</a>';
   $('list').innerHTML=`<div class="blank"><p>${esc(e.message)}</p>${btn('reload','Retry','refresh')}</div>`;
  }
