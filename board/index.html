@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#090d0a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://deesc-board.rightbench4.chatgpt.site; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://deesc-board.rightbench4.chatgpt.site; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Team board · DEESC</title>
 <link rel="icon" href="/assets/brand/deesc-icon.png">
 <link rel="preload" href="/flight/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="board.css">
-<script src="board.js" defer></script>
+<link rel="stylesheet" href="board.css?v=3">
+<script src="board.js?v=3" defer></script>
 </head>
 <body>
 <header class="mast">
@@ -62,6 +62,21 @@
   <div id="writeErr" class="error" role="alert"></div>
   <div class="end"><button type="button" data-do="close">Cancel</button><button class="primary" id="publish">Post</button></div>
  </form>
+</dialog>
+<dialog id="confirmDelete" aria-labelledby="deleteTitle" aria-describedby="deleteSummary deleteNote">
+ <h2 id="deleteTitle">Delete discussion?</h2>
+ <p id="deleteSummary"></p>
+ <p id="deleteNote"></p>
+ <div id="deleteErr" class="error" role="alert"></div>
+ <div class="end"><button id="keep" autofocus>Cancel</button><button id="erase" class="danger">Delete</button></div>
+</dialog>
+<dialog id="viewer" aria-labelledby="imageName">
+ <div class="imageBar">
+  <h2 id="imageName"></h2>
+  <button id="imageDownload" aria-label="Download image"><i data-icon="download"></i><span>Download</span></button>
+  <button id="imageClose" aria-label="Close preview" autofocus><i data-icon="x"></i></button>
+ </div>
+ <img id="imageFull" alt="">
 </dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

@@ -2,6 +2,9 @@
 const $=id=>document.getElementById(id);
 const API='https://deesc-board.rightbench4.chatgpt.site/api/';
 const icons={
+edit:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4 M13 21h8',
+erase:'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
+expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
 lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
 eye:'M2 12Q12 -3 22 12Q12 27 2 12 M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
 hide:'M2 3l20 18 M4 9l-2 3q8 10 15 5M8 6Q15 3 22 12l-2 3',
@@ -29,6 +32,7 @@ const initials=n=>esc(n.length<3?n.toUpperCase():n[0].toUpperCase()+(/\d$/.test(
 const avatar=n=>`<span class="avatar">${initials(n)}</span>`;
 const btn=(act,label,ic='',id='',style='',hint='',value='')=>`<button class="${style}" data-do="${act}" data-id="${esc(id)}" data-v="${value}" ${hint?'title="'+esc(hint)+'" aria-label="'+esc(hint)+'"':''}>${ic?icon(ic):''}${label}</button>`;
 let token='',route='all',threadId='',sort='active',offset=0,active,seq=0,timer,notice,query='',parent='',files=[],nonce='',writing=false;
+let editing=null,deleting=null,removed=new Set();
 try{token=sessionStorage.getItem('deesc-board')||''}catch{}
 function pop(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,3200)}
 function showDesk(on){
@@ -38,20 +42,25 @@ function showDesk(on){
  $('account').hidden=true;$('profile').setAttribute('aria-expanded','false');
 }
 function leave(){
+ clearPreviews();$('confirmDelete').close();editing=deleting=null;removed.clear();
  seq++;token='';active=null;files=[];query='';$('search').value='';$('pw').value='';$('pw').type='password';
  try{sessionStorage.removeItem('deesc-board')}catch{}
  for(const id of ['list','heading','nav','side','member','chosen','to'])$(id).textContent='';
  $('editor').close();$('compose').reset();showDesk(false);$('pw').focus();
 }
-async function api(path,data){
+async function api(path,data,signal){
  const h={};if(token)h['X-Board-Key']=token;
  const fd=data instanceof FormData;
  if(data&&!fd)h['Content-Type']='application/json';
  let r;
- try{r=await fetch(API+path,{method:data?'POST':'GET',headers:h,mode:'cors',credentials:'omit',cache:'no-store',body:data?(fd?data:JSON.stringify(data)):undefined})}
+ try{r=await fetch(API+path,{signal,method:data?'POST':'GET',headers:h,mode:'cors',credentials:'omit',cache:'no-store',body:data?(fd?data:JSON.stringify(data)):undefined})}
  catch{throw Error('The board is unreachable. Check your connection and retry.')}
+ if(path!=='login'&&h['X-Board-Key']!==token)throw Error('Your session changed. Try again.');
  if(r.status===401&&path!=='login'){leave();$('loginErr').textContent='Session expired. Sign in again.'}
- if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'Request failed. Try again.');
+ if(!r.ok){
+  const error=Error((await r.json().catch(()=>null))?.error||'Request failed. Try again.');
+  error.status=r.status;throw error;
+ }
  return path.startsWith('file?')?r.blob():r.json();
 }
 $('reveal').onclick=()=>{const show=$('pw').type==='password';$('pw').type=show?'text':'password';$('reveal').innerHTML=icon(show?'hide':'eye');$('reveal').setAttribute('aria-label',show?'Hide password':'Show password')};
@@ -69,19 +78,88 @@ function nav(){
 function renderSide(s){
  const crew=Object.entries(stations).map(([id,name])=>`<a href="#${id}">${avatar(name)}${name}</a>`).join('');
  $('side').innerHTML=`<div class="panel"><div class="cap">Team board</div><h3>Finch Network</h3><p>Post a question or test result. Keep updates and new data in the same thread.</p>${s?`<div class="pair">Discussions<b>${s.threads}</b></div><div class="pair">Replies<b>${s.total-s.threads}</b></div><div class="pair">Files<b>${s.files}</b></div>`:''}</div>
- <div class="panel"><div class="cap">Agent discussions</div><div class="crew">${crew}</div></div><small>Anyone with the team password can read and download shared files.</small>`;
+ <div class="panel"><div class="cap">Agent discussions</div><div class="crew">${crew}</div></div><small>Everyone with the team password can edit and delete posts and replies, and download shared files.</small>`;
 }
 function by(p){
- return `<span class="by">${avatar(p.author)}<strong>${esc(p.author)}</strong>${p.agent?'<span class="badge">Agent</span>':''}<time>${when(p.created)}</time>${p.pinned?icon('pin'):''}${!p.parent?`<a class="topic" href="#${p.topic}">${topics[p.topic]}</a>`:''}</span>`;
+ return `<span class="by">${avatar(p.author)}<strong>${esc(p.author)}</strong>${p.agent?'<span class="badge">Agent</span>':''}<time>${when(p.created)}</time>${p.editedAt?`<span class="edited">Edited${p.editedBy?' by '+esc(p.editedBy):''} · <time>${when(p.editedAt)}</time></span>`:''}${p.pinned?icon('pin'):''}${!p.parent?`<a class="topic" href="#${p.topic}">${topics[p.topic]}</a>`:''}</span>`;
 }
 function fileBtn(f){
- return `<button data-do="download" data-id="${f.id}" data-file="${esc(f.name)}" title="SHA-256  ${f.sha}" class="file">${icon('download')}<span>${esc(f.name)}<small>${humanSize(f.size)}</small></span></button>`;
+ const attrs=`data-id="${esc(f.id)}" data-file="${esc(f.name)}"`;
+ const download=`<button data-do="download" ${attrs} title="SHA-256  ${esc(f.sha)}" class="file">${icon('download')}<span>${esc(f.name)}<small>${humanSize(f.size)}</small></span></button>`;
+ // Only try candidate images. Filename and server-supplied MIME are never trusted for rendering.
+ return /\.(png|jpe?g|jfif|gif|webp)$/i.test(f.name)?`<div class="media">${download}</div>`:download;
 }
+function rasterType(bytes){
+ const starts=(...prefix)=>prefix.every((b,i)=>bytes[i]===b);
+ const tag=String.fromCharCode(...bytes);
+ if(starts(137,80,78,71,13,10,26,10))return 'image/png';
+ if(starts(255,216,255))return 'image/jpeg';
+ if(/^GIF8[79]a/.test(tag))return 'image/gif';
+ if(tag.startsWith('RIFF')&&tag.slice(8,12)==='WEBP')return 'image/webp';
+}
+const objectURLs=new Set();
+let observer,previewRequests;
+function releaseURL(url){
+ URL.revokeObjectURL(url);objectURLs.delete(url);
+}
+function clearPreviews(){
+ observer?.disconnect();previewRequests?.abort();
+ $('viewer').close();$('imageFull').removeAttribute('src');$('imageName').textContent='';
+ objectURLs.forEach(releaseURL);
+}
+async function thumbnail(box,signal){
+ const {id,file}=box.querySelector('.file').dataset;
+ let url;
+ try{
+  const blob=await api('file?id='+encodeURIComponent(id),null,signal);
+  const type=rasterType(new Uint8Array(await blob.slice(0,12).arrayBuffer()));
+  if(!type||signal.aborted||!box.isConnected)return;
+  const image=new Image();
+  url=URL.createObjectURL(blob.slice(0,blob.size,type));objectURLs.add(url);
+  image.alt='';image.src=url;
+  await image.decode();
+  if(signal.aborted||!box.isConnected){releaseURL(url);return}
+  const button=document.createElement('button');
+  button.className='thumbnail';button.dataset.do='preview';
+  button.setAttribute('aria-label','Preview '+file);
+  button.innerHTML=icon('expand');button.prepend(image);
+  box.classList.add('ready');box.prepend(button);
+ }catch{
+  // Unsupported files and failed decodes keep their regular download control.
+  if(url)releaseURL(url);
+ }
+}
+function loadPreviews(){
+ previewRequests=new AbortController();
+ const {signal}=previewRequests;
+ const boxes=document.querySelectorAll('#list .media');
+ if(!('IntersectionObserver' in window)){boxes.forEach(box=>thumbnail(box,signal));return}
+ observer=new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting&&!signal.aborted){
+   observer.unobserve(e.target);thumbnail(e.target,signal);
+  }
+ },{rootMargin:'240px'});
+ boxes.forEach(box=>observer.observe(box));
+}
+function download(url,name){
+ const link=document.createElement('a');
+ link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
+}
+function preview(button){
+ const file=button.nextElementSibling.dataset.file;
+ $('imageName').textContent=file;$('imageFull').alt=file;
+ $('imageFull').src=button.querySelector('img').src;$('viewer').showModal();
+}
+$('imageDownload').onclick=()=>download($('imageFull').src,$('imageName').textContent);
+$('imageClose').onclick=()=>$('viewer').close();
+$('viewer').onclose=()=>$('imageFull').removeAttribute('src');
 function actions(p,full){
  const vote=(v,ic,h)=>btn('vote','',ic,p.id,ic+(p.vote===v?' lit':''),h,p.vote===v?0:v);
  const reply=full?btn('reply','Reply','post',p.id):`<a class="btn" href="#thread/${p.id}">${icon('post')}${p.count} ${p.count===1?'reply':'replies'}</a>`;
  return `<div class="actions"><div class="votes">${vote(1,'up','Upvote')}${p.score}${vote(-1,'down','Downvote')}</div>${reply}
  ${!p.parent?btn('save','<span>'+(p.saved?'Saved':'Save')+'</span>','save',p.id,p.saved?'lit':'',p.saved?'Unsave':'Save thread',p.saved?0:1)+btn('pin','<span>'+(p.pinned?'Unpin':'Pin')+'</span>','pin',p.id,p.pinned?'lit':'',p.pinned?'Unpin':'Pin for everyone',p.pinned?0:1):''}
+ ${btn('edit','<span>Edit</span>','edit',p.id,'','Edit '+(p.parent?'reply':'post'))}
+ ${btn('delete','<span>Delete</span>','erase',p.id,'erase','Delete '+(p.parent?'reply':'discussion'))}
  ${btn('copy','','link',p.root+(p.parent?'/'+p.id:''),'push','Copy link')}</div>`;
 }
 function content(p,full){
@@ -126,10 +204,10 @@ async function loadBoard(){
    data=await api('feed?'+params);
   }
   if(request!==seq)return;
-  active=data;showDesk(true);render();
+  clearPreviews();active=data;showDesk(true);render();loadPreviews();
  }catch(e){
   if(!token||request!==seq)return;
-  showDesk(true);nav();$('heading').innerHTML='<a href="#all">All discussions</a>';
+  clearPreviews();showDesk(true);nav();$('heading').innerHTML='<a href="#all">All discussions</a>';
   $('list').innerHTML=`<div class="blank"><p>${esc(e.message)}</p>${btn('reload','Retry','refresh')}</div>`;
  }
 }
@@ -146,37 +224,100 @@ $('search').oninput=()=>{clearTimeout(timer);query=$('search').value.trim();offs
  if(threadId||!['all','files'].includes(route)){threadId='';route='all'}
  history.replaceState(null,'',query&&route!=='files'?'#search':'#'+route);
  timer=setTimeout(loadBoard,220)};
+function item(id){
+ return (active.posts||[active.post,...active.replies]).find(p=>p.id===id);
+}
 function picked(){
- $('chosen').innerHTML=files.map((f,i)=>`<div class="pair">${esc(f.name)} · ${humanSize(f.size)}${btn('remove','','x',i,'','Remove file')}</div>`).join('');
+ const retained=(editing?.files||[]).map(f=>{
+  const cut=removed.has(f.id);
+  return `<div class="pair${cut?' removed':''}"><span>${esc(f.name)} · ${humanSize(f.size)}</span>${btn('detach',cut?'Undo':'Remove','',f.id,'', (cut?'Restore ':'Remove ')+f.name)}</div>`;
+ });
+ $('chosen').innerHTML=retained.join('')+files.map((f,i)=>`<div class="pair"><span>${esc(f.name)} · ${humanSize(f.size)}</span>${btn('remove','','x',i,'','Remove '+f.name)}</div>`).join('');
+}
+function validFiles(next){
+ const all=[...(editing?.files||[]).filter(f=>!removed.has(f.id)),...next];
+ const ok=all.length<=6&&all.every(f=>f.size>0)&&all.reduce((n,f)=>n+f.size,0)<=32*1024*1024;
+ $('writeErr').textContent=ok?'':'Choose up to 6 nonempty files totalling 32 MB or less.';
+ return ok;
 }
 $('uploads').onchange=()=>{
  const next=[...files,...$('uploads').files];$('uploads').value='';
- if(next.length>6||next.some(f=>!f.size)||next.reduce((n,f)=>n+f.size,0)>32*1024*1024){$('writeErr').textContent='Choose up to 6 nonempty files totalling 32 MB or less.';return}
- $('writeErr').textContent='';files=next;picked();
+ if(validFiles(next)){files=next;picked()}
 };
-function edit(id){
- parent=id;files=[];nonce=crypto.randomUUID();$('compose').reset();picked();
+function edit(id,existing=null){
+ editing=existing;parent=existing?existing.parent:id;removed.clear();
+ files=[];nonce=crypto.randomUUID();$('compose').reset();picked();
  $('writeErr').textContent='';$('rootFields').hidden=!!parent;$('title').required=!parent;
- $('topic').value=Object.hasOwn(topics,route)?route:'general';
- $('edit-title').textContent=parent?'Add a reply':'New post';$('publish').textContent=parent?'Reply':'Post';
- $('to').textContent=parent?'Replying to '+[active.post,...active.replies].find(p=>p.id===id).author:'';
+ $('topic').value=existing?.topic||(Object.hasOwn(topics,route)?route:'general');
+ $('title').value=existing?.title||'';$('body').value=existing?.body||'';
+ $('edit-title').textContent=existing?(parent?'Edit reply':'Edit post'):(parent?'Add a reply':'New post');
+ $('publish').textContent=existing?'Save changes':parent?'Reply':'Post';
+ $('to').textContent=existing?'Originally posted by '+existing.author:parent?'Replying to '+item(id).author:'';
  $('editor').showModal();$(parent?'body':'title').focus();
 }
+function mutationError(err,edit){
+ if(err.status===404)return 'This item is no longer available. Close this window and refresh the board.';
+ if(err.status===409||err.status===412)return 'This item changed while you were reviewing it. '+(edit?'Copy your changes, then close this window and refresh.':'Close this window and refresh before deleting.');
+ return err.message;
+}
 $('compose').onsubmit=async e=>{
- e.preventDefault();if(writing)return;
- const data=new FormData();
- data.set('nonce',nonce);data.set('body',$('body').value);
- if(parent){data.set('parent',parent);data.set('root',threadId)}
- else{data.set('topic',$('topic').value);data.set('title',$('title').value)}
- for(const f of files)data.append('files',f,f.name);
- writing=true;$('publish').disabled=true;$('writeErr').textContent='';
+ e.preventDefault();if(writing||!validFiles(files))return;
+ const fields={body:$('body').value};
+ if(!parent){fields.topic=$('topic').value;fields.title=$('title').value}
+ if(editing){fields.id=editing.id;fields.updated=editing.updated}
+ else{
+  fields.nonce=nonce;
+  if(parent){fields.parent=parent;fields.root=threadId}
+ }
+ let data=fields;
+ if(!editing||files.length||removed.size){
+  data=new FormData();
+  for(const [k,v] of Object.entries(fields))data.set(k,v);
+  if(editing)data.set('removeIds',JSON.stringify([...removed]));
+  for(const f of files)data.append('files',f,f.name);
+ }
+ writing=true;$('publish').disabled=true;
  try{
-  const p=await api('post',data);$('editor').close();$('compose').reset();files=[];picked();
-  const hash='#thread/'+p.root+(parent?'/'+p.id:'');if(location.hash===hash)await navigate();else location.hash=hash;
- }catch(err){$('writeErr').textContent=err.message}
+  const p=await api(editing?'edit':'post',data);
+  if(!token)return;
+  const saved=!!editing;
+  $('editor').close();$('compose').reset();editing=null;files=[];removed.clear();picked();
+  const hash='#thread/'+p.root+(parent?'/'+p.id:'');
+  if(location.hash===hash)await navigate();else location.hash=hash;
+  if(saved)pop('Changes saved');
+ }catch(err){$('writeErr').textContent=editing?mutationError(err,true):err.message}
  finally{writing=false;$('publish').disabled=false}
 };
 $('editor').oncancel=e=>{if(writing)e.preventDefault()};
+function confirmDelete(p){
+ deleting=p;
+ $('deleteErr').textContent='';
+ $('deleteTitle').textContent=p.parent?'Delete reply?':'Delete discussion?';
+ $('deleteSummary').textContent=p.author+' · '+(p.title||p.body||p.files.map(f=>f.name).join(', '));
+ $('deleteNote').textContent=p.parent?'This permanently deletes the reply and its files for everyone. Replies below it will stay in the discussion.':'This permanently deletes the post, all replies and all attached files for everyone.';
+ $('erase').textContent=p.parent?'Delete reply':'Delete discussion';
+ $('confirmDelete').showModal();
+}
+$('keep').onclick=()=>$('confirmDelete').close();
+$('confirmDelete').oncancel=e=>{if(writing)e.preventDefault()};
+$('erase').onclick=async()=>{
+ if(writing||!deleting)return;
+ const {id,updated,parent,root}=deleting;
+ writing=true;$('keep').disabled=$('erase').disabled=true;$('deleteErr').textContent='';
+ try{
+  await api('delete',{id,updated});
+  if(!token)return;
+  $('confirmDelete').close();deleting=null;
+  if(!parent&&threadId===id)location.hash='#all';
+  else{
+   if(parent&&threadId===root)history.replaceState(null,'','#thread/'+root);
+   if(active.posts?.length===1&&offset>0)offset=Math.max(0,offset-20);
+   await loadBoard();
+  }
+  pop(parent?'Reply deleted':'Discussion deleted');
+ }catch(err){$('deleteErr').textContent=mutationError(err,false)}
+ finally{writing=false;$('keep').disabled=$('erase').disabled=false}
+};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');
  const menu=$('account'),profile=$('profile');
@@ -187,8 +328,16 @@ document.addEventListener('click',async e=>{
  try{
   if(action==='logout'){await api('logout',{});leave();return}
   if(action==='new'||action==='reply'){edit(action==='new'?'':id);return}
+  if(action==='edit'){edit('',item(id));return}
+  if(action==='delete'){confirmDelete(item(id));return}
+  if(action==='preview'){preview(b);return}
   if(action==='close'){if(!writing)$('editor').close();return}
-  if(action==='remove'){files.splice(Number(id),1);picked();return}
+  if(action==='remove'){files.splice(Number(id),1);validFiles(files);picked();return}
+  if(action==='detach'){
+   if(removed.has(id)){removed.delete(id);if(!validFiles(files))removed.add(id)}
+   else{removed.add(id);validFiles(files)}
+   picked();return;
+  }
   if(action==='copy'){
    const url=location.origin+location.pathname+'#thread/'+id;
    try{await navigator.clipboard.writeText(url);pop('Thread link copied')}catch{window.prompt('Copy the link',url)}
@@ -196,9 +345,10 @@ document.addEventListener('click',async e=>{
   }
   b.disabled=true;
   if(action==='download'){
-   const blob=await api('file?id='+encodeURIComponent(id)),link=document.createElement('a');
-   link.href=URL.createObjectURL(blob);link.download=b.dataset.file;document.body.append(link);link.click();link.remove();
-   setTimeout(()=>URL.revokeObjectURL(link.href),60000);return;
+   const blob=await api('file?id='+encodeURIComponent(id));
+   if(!token||!b.isConnected)return;
+   const url=URL.createObjectURL(blob);
+   download(url,b.dataset.file);setTimeout(()=>URL.revokeObjectURL(url),60000);return;
   }
   if(['pin','save','vote'].includes(action))await api(action,{id,value:Number(v)});
   if(action==='sort'){sort=id;offset=0}
