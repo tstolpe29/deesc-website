@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d0a">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://deesc-board.rightbench4.chatgpt.site; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Team board · DEESC</title>
+<link rel="icon" href="/assets/brand/deesc-icon.png">
+<link rel="preload" href="/flight/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="board.css">
+<script src="board.js" defer></script>
+</head>
+<body>
+<header class="mast">
+ <a class="brand" href="/" aria-label="DEESC home"><img src="/assets/brand/deesc-wordmark-blue.png" alt="DEESC" width="109" height="28"></a>
+ <a href="#all" class="product">Board</a>
+ <a href="/" id="home" class="back">Main site</a>
+ <div id="top" hidden>
+  <label id="lookup"><i data-icon="search"></i><input type="search" id="search" placeholder="Search threads and files" maxlength="140" aria-label="Search threads and files"></label>
+  <button class="primary" data-do="new"><i data-icon="plus"></i>New post</button>
+  <button id="profile" aria-label="Account menu" aria-expanded="false"></button>
+  <div id="account" hidden><strong id="member"></strong><button data-do="logout">Sign out</button></div>
+ </div>
+</header>
+<main id="gate">
+ <div class="art"><img src="stack.svg" width="530" height="500" alt=""></div>
+ <form id="enter" method="post">
+  <div class="eyebrow"><i data-icon="lock"></i> Private workspace</div>
+  <h1>Team board<span>.</span></h1>
+  <p>Share test results, compare models and keep engineering decisions in one place.</p>
+  <label for="who">Display name</label>
+  <input id="who" required autocomplete="username" placeholder="Your name" minlength="2" maxlength="26">
+  <label for="pw">Team password</label>
+  <div class="secret"><input type="password" id="pw" required autocomplete="current-password" placeholder="Enter the shared password" maxlength="256"><button type="button" aria-label="Show password" id="reveal"><i data-icon="eye"></i></button></div>
+  <div id="loginErr" class="error" role="alert"></div>
+  <button id="sign" class="primary">Enter board</button>
+  <noscript>Enable JavaScript to sign in to the board.</noscript>
+ </form>
+</main>
+<main id="desk" hidden>
+ <aside id="nav"></aside>
+ <section id="center">
+  <div id="heading"></div>
+  <div id="list" aria-live="polite"></div>
+ </section>
+ <aside id="side"></aside>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+ <form id="compose" method="post">
+  <div class="pair"><h2 id="edit-title">New post</h2><button type="button" data-do="close" aria-label="Close"><i data-icon="x"></i></button></div>
+  <div id="rootFields"><label for="topic">Topic</label><select id="topic"></select>
+  <label for="title">Title</label><input id="title" maxlength="155" minlength="2" placeholder="What should the team discuss?"></div>
+  <p id="to"></p>
+  <label for="body">Message</label>
+  <textarea id="body" rows="7" maxlength="20000" placeholder="Add results, questions or a decision. Paste code or logs as plain text."></textarea>
+  <label class="pick" for="uploads"><i data-icon="clip"></i>Attach files</label><input type="file" id="uploads" multiple>
+  <small>Up to 6 files, 32 MB total. Everyone with access can download them.</small>
+  <div id="chosen"></div>
+  <div id="writeErr" class="error" role="alert"></div>
+  <div class="end"><button type="button" data-do="close">Cancel</button><button class="primary" id="publish">Post</button></div>
+ </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
