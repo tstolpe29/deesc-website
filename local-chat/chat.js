@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 const local=location.origin==='http://127.0.0.1:39410';
 const site='https://deescproto.com/local-chat/';
 const names={qwen:'Qwen4',nemo:'NemoChonk'};
+const levels={qwen:{off:'Off',low:'Low',high:'High',xhigh:'Extra High'},nemo:{off:'Off',low:'Low',high:'High',max:'Max'}};
+const chosen={qwen:'low',nemo:'off'};
 const buttons=[...document.querySelectorAll('[data-model]')];
 let model='qwen',base='',token='',historyList=[],running=null,shareState='';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -36,10 +38,13 @@ async function api(route,data={},timeout=15000){
 }
 function selectModel(id){
   model=id;
+  $('effort').replaceChildren(...Object.entries(levels[model]).map(([value,label])=>new Option(label,value)));
+  $('effort').value=chosen[model];
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.model===model));
   $('spec').textContent=model==='qwen'?'QWEN4  /  35B A3B  /  Q8_0  /  128K CONTEXT':'NEMOCHONK NANO  /  95B A7B  /  MXFP4';
   $('prompt').placeholder='Message '+names[model]+'…';draw();
 }
+$('effort').onchange=()=>{chosen[model]=$('effort').value};
 async function connect(link){
   if(!local){
     if(!link.startsWith(site+'#'))throw Error('Paste the full DEESC invite link.');
@@ -93,6 +98,7 @@ function message(who,content){
   $('messages').append(article);scroll();return answer;
 }
 function busy(on){
+  $('effort').disabled=on;
   for(const b of buttons)b.disabled=on;
   $('clear').disabled=on;
   $('send').textContent=on?'■':'↑';
@@ -126,10 +132,11 @@ $('ask').onsubmit=async e=>{
   const task=running={cancel:false};
   busy(true);$('welcome').hidden=true;$('prompt').value='';fit();
   message('',content);
-  const out=message(names[model],'');
+  const effort=chosen[model];
+  const out=message(names[model]+' · '+levels[model][effort],'');
   $('activity').textContent='Sending…';
   try{
-    const {id}=await api('ask',{model,messages});
+    const {id}=await api('ask',{model,messages,effort});
     let reply='';
     while(true){
       if(task.cancel){

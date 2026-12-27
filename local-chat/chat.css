@@ -35,7 +35,10 @@ p{color:var(--dim);max-width:48ch;margin:16px auto}
 .primary:not(:disabled):hover{background:#ddff9b}
 #notice,.error{color:#ffb8a1!important}
 #room{display:flex;flex-direction:column;width:min(94%,830px);min-height:0;margin:0 auto}
-.chooser{align-self:center;background:#101511;border-radius:16px;padding:5px;gap:4px;border:1px solid var(--line);margin:20px auto 8px}
+.controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 20px;margin:20px auto 8px}
+.effort{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px}
+.effort select{font:550 14px Archivo,Arial,sans-serif;color:var(--green);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#131a14;cursor:pointer}
+.chooser{align-self:center;background:#101511;border-radius:16px;padding:5px;gap:4px;border:1px solid var(--line)}
 .chooser button{background:none;border-color:transparent;color:var(--dim);font-size:16px;padding:9px 20px}
 .chooser button[aria-pressed=true]{background:#27341d;color:var(--green);border-color:#59783d}
 small{font:12px var(--mono);margin-left:4px}
@@ -61,7 +64,7 @@ dialog::backdrop{background:#000a}
 @media(max-width:620px){
   header{height:62px;padding:0 3vw}.brand{font-size:17px;gap:5px}.brand svg{width:21px}.crumb{display:none}
   #status{font-size:10px;letter-spacing:0;margin-left:0}.tools{gap:6px}.tools button{padding:9px;font-size:12px}
-  .chooser{margin-top:12px}.chooser button{font-size:14px;padding:10px}small{margin-left:1px;font-size:11px}
+  .controls{margin-top:12px}.effort select{padding:7px 10px;font-size:16px}.chooser button{font-size:14px;padding:10px}small{margin-left:1px;font-size:11px}
   .privacy{font-size:12px;margin:8px auto 12px}.answer{font-size:16px}#thread{padding:0 5px}
   #welcome p{font-size:15px}.art{height:16vh}.tag{font-size:10px}#status:before{margin-right:4px}
 }

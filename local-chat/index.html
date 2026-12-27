@@ -35,16 +35,21 @@
     <noscript>JavaScript is required to chat.</noscript>
   </section>
   <section id="room" hidden>
+    <div class="controls">
     <div class="chooser" role="group" aria-label="Select model">
       <button data-model="qwen" aria-pressed="true">Qwen4 <small>35B</small></button>
       <button data-model="nemo" aria-pressed="false">NemoChonk <small>95B</small></button>
+    </div>
+    <label class="effort">Reasoning
+      <select id="effort" aria-label="Reasoning level"></select>
+    </label>
     </div>
     <div id="thread" tabindex="0" aria-label="Conversation">
       <div id="welcome">
         <div class="art" aria-hidden="true"></div>
         <div id="spec" class="tag"></div>
         <h1>What’s on your mind?</h1>
-        <p>You can switch models mid-chat. The first reply after a switch may take a minute.</p>
+        <p>Choose a model and reasoning level above. Higher levels can take longer. Switch either setting between messages.</p>
       </div>
       <div id="messages" role="log" aria-label="Chat messages"></div>
     </div>
