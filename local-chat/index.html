@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#090d0a">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
+<title>Local Chat — DEESC</title>
+<link rel="stylesheet" href="chat.css">
+<script defer src="chat.js"></script>
+</head>
+<body>
+<header>
+  <a href="https://deescproto.com/" class="brand" aria-label="DEESC home"><svg width="29" height="25" viewBox="0 0 29 25" aria-hidden="true"><path fill="currentColor" d="M0 1h13l12 11-12 12H0l12-12zm16 0h5l8 8v7l-8 8h-5l11-12z"/></svg> DEESC</a>
+  <span class="crumb">Local Chat</span>
+  <div class="tools">
+    <button id="manage" hidden>Share</button>
+    <button id="clear" hidden>＋ New chat</button>
+    <span id="status" role="status">Invite only</span>
+  </div>
+</header>
+<main>
+  <section id="gate">
+    <div class="art" aria-hidden="true"></div>
+    <div class="tag">DEESC &nbsp; / &nbsp; PRIVATE ACCESS</div>
+    <h1>Local Chat</h1>
+    <p>Chat with Qwen4 or NemoChonk on the host’s PC. Ask the host for a current invite link to join.</p>
+    <form id="join">
+      <input type="password" id="link" aria-label="Private invite link" placeholder="Paste invite link" required autocomplete="off" spellcheck="false">
+      <button class="primary">Join <span aria-hidden="true">↗</span></button>
+    </form>
+    <p id="notice" role="alert"></p>
+    <noscript>JavaScript is required to chat.</noscript>
+  </section>
+  <section id="room" hidden>
+    <div class="chooser" role="group" aria-label="Select model">
+      <button data-model="qwen" aria-pressed="true">Qwen4 <small>35B</small></button>
+      <button data-model="nemo" aria-pressed="false">NemoChonk <small>95B</small></button>
+    </div>
+    <div id="thread" tabindex="0" aria-label="Conversation">
+      <div id="welcome">
+        <div class="art" aria-hidden="true"></div>
+        <div id="spec" class="tag"></div>
+        <h1>What’s on your mind?</h1>
+        <p>You can switch models mid-chat. The first reply after a switch may take a minute.</p>
+      </div>
+      <div id="messages" role="log" aria-label="Chat messages"></div>
+    </div>
+    <div id="activity" role="status"></div>
+    <form id="ask">
+      <textarea rows="2" id="prompt" placeholder="Message Qwen4…" aria-label="Your message" maxlength="11000" required></textarea>
+      <button class="primary" id="send" aria-label="Send message" title="Send message">↑</button>
+    </form>
+    <p class="privacy" id="privacy"></p>
+  </section>
+</main>
+<dialog id="panel">
+  <div class="row"><b>Share Local Chat</b><button id="close" aria-label="Close">×</button></div>
+  <p id="connection" role="status"></p>
+  <div id="sharing" hidden>
+    <input readonly id="invite" aria-label="Current invite link">
+    <div class="row"><button id="copy" class="primary">Copy invite</button><button id="rotate">Replace link</button></div>
+    <p>Anyone with this link can use both models. Replacing it disconnects all guests and cancels their requests.</p>
+  </div>
+  <button id="toggle">Start sharing</button>
+</dialog>
+</body>
+</html>
