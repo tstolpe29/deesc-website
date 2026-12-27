@@ -37,7 +37,7 @@ async function api(route,data={},timeout=15000){
 function selectModel(id){
   model=id;
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.model===model));
-  $('spec').textContent=model==='qwen'?'QWEN4  /  35B A3B  /  Q8_0':'NEMOCHONK NANO  /  95B A7B  /  MXFP4';
+  $('spec').textContent=model==='qwen'?'QWEN4  /  35B A3B  /  Q8_0  /  128K CONTEXT':'NEMOCHONK NANO  /  95B A7B  /  MXFP4';
   $('prompt').placeholder='Message '+names[model]+'…';draw();
 }
 async function connect(link){
@@ -116,10 +116,13 @@ $('ask').onsubmit=async e=>{
   const content=$('prompt').value.trim();
   if(!content)return;
   const turn={role:'user',content},messages=[...historyList,turn],bytes=m=>new TextEncoder().encode(m.content).length;
+  const qwen=model==='qwen',maxBytes=qwen?2097152:12000;
   $('activity').className='';
-  if(bytes(turn)>11000){$('activity').textContent='Message too long. Please shorten it.';return}
-  let trimmed=false;
-  while(messages.length>31||messages.reduce((total,m)=>total+bytes(m),0)>12000){messages.splice(0,2);trimmed=true}
+  if(bytes(turn)>(qwen?maxBytes:11000)){$('activity').textContent='Message too long. Please shorten it.';return}
+  let trimmed=false,total=messages.reduce((sum,m)=>sum+bytes(m),0);
+  while(messages.length>(qwen?8191:31)||total>maxBytes){
+    total-=bytes(messages[0])+bytes(messages[1]);messages.splice(0,2);trimmed=true;
+  }
   const task=running={cancel:false};
   busy(true);$('welcome').hidden=true;$('prompt').value='';fit();
   message('',content);
@@ -127,19 +130,23 @@ $('ask').onsubmit=async e=>{
   $('activity').textContent='Sending…';
   try{
     const {id}=await api('ask',{model,messages});
+    let reply='';
     while(true){
       if(task.cancel){
         await api('cancel',{id}).catch(()=>{});
         $('activity').textContent='Stopped.';out.textContent||='Stopped.';break;
       }
-      const r=await api('poll',{id});
+      const r=await api('poll',{id,cursor:reply.length});
       if(task.cancel)continue;
       const t=$('thread'),near=t.scrollHeight-t.scrollTop-t.clientHeight<110;
-      out.textContent=r.text;if(near)scroll();
+      if(r.cursor){reply=reply.slice(0,r.cursor)+r.text;if(r.text)out.append(r.text)}
+      else{reply=r.text;out.textContent=reply}
+      if(near)scroll();
       if(r.done){
-        out.raw=r.text;formatAnswer(out,r.text);if(near)scroll();
-        historyList=[...messages,{role:'assistant',content:r.text}];
-        $('activity').textContent=r.state!=='Done'?r.state:trimmed?'Earlier messages fell outside the context window.':'';
+        out.raw=reply;formatAnswer(out,reply);if(near)scroll();
+        historyList=[...messages.slice(r.dropped||0),{role:'assistant',content:reply}];
+        $('activity').textContent=r.state!=='Done'?r.state:trimmed||r.dropped?'Earlier messages fell outside the context window.':
+          r.inputTokens?r.inputTokens.toLocaleString()+' input tokens · 128K context':'';
         void api('cancel',{id}).catch(()=>{});break;
       }
       $('activity').textContent=r.state+'…';
