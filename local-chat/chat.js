@@ -7,6 +7,61 @@ const levels={qwen:{off:'Off',low:'Low',high:'High',xhigh:'Extra High'},nemo:{of
 const chosen={qwen:'low',nemo:'off'};
 const buttons=[...document.querySelectorAll('[data-model]')];
 let model='qwen',base='',token='',historyList=[],running=null,shareState='';
+let remembered=false,connecting=false,activeInvite='';
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(installed)document.querySelectorAll('.install').forEach(item=>item.hidden=true);
+// No login data in cookies, the app manifest, the service worker or the page URL.
+async function deviceRecord(action,record){
+  const db=await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('deesc-local-chat',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('connection');
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=req.onblocked=()=>reject(Error('Device storage unavailable'));
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('connection',action==='get'?'readonly':'readwrite');
+      const store=tx.objectStore('connection');
+      const req=action==='save'?store.put(record,'host'):action==='forget'?store.delete('host'):store.get('host');
+      tx.oncomplete=()=>resolve(req.result);
+      tx.onabort=tx.onerror=()=>reject(Error('Could not access device storage'));
+    });
+  }finally{db.close()}
+}
+async function saveInvite(link){
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(link));
+  await deviceRecord('save',{key,iv,data});
+  remembered=true;
+}
+async function recall(){
+  const saved=await deviceRecord('get');
+  if(!saved)return '';
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:saved.iv},saved.key,saved.data);
+  remembered=true;
+  return new TextDecoder().decode(bytes);
+}
+async function forgetDevice(){
+  try{await deviceRecord('forget')}catch{
+    if(remembered){$('deviceInfo').textContent=$('notice').textContent='Could not remove this connection. Clear site data for DEESC.';return}
+  }
+  if(running)running.cancel=true;
+  token='';base='';activeInvite='';remembered=false;
+  location.replace(site);
+}
+function deviceInfo(){
+  $('saveDevice').hidden=remembered;
+  $('deviceInfo').textContent=remembered?'You’re signed in on this device. Anyone who can open this app can use your invite.':
+    'This session is temporary. Remember the connection on a private device to open chat directly next time.';
+}
+$('device').onclick=()=>{deviceInfo();$('devicePanel').showModal()};
+$('dismiss').onclick=()=>$('devicePanel').close();
+$('saveDevice').onclick=async()=>{
+  try{await saveInvite(activeInvite);deviceInfo()}
+  catch{$('deviceInfo').textContent='Storage unavailable. Try a regular browser window outside private mode.'}
+};
+$('forget').onclick=$('signOut').onclick=forgetDevice;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function draw(){
   for(const box of document.querySelectorAll('.art')){
@@ -31,7 +86,13 @@ async function api(route,data={},timeout=15000){
     response=await fetch(base+'/'+route,{method:'POST',headers,redirect:'error',credentials:'omit',
       body:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
   }catch{throw Error(local?'Host stopped. Run Start Chat on this PC.':'Host unreachable. Check your connection or ask for a fresh invite.')}
-  if(response.status===401)throw Error('Invite expired. Ask for a new link.');
+  if(response.status===401){
+    if(remembered&&activeInvite===site+'#'+base.slice(8).split('.')[0]+'.'+token){
+      await deviceRecord('forget').catch(()=>{});remembered=false;
+      $('forget').hidden=$('retry').hidden=true;
+    }
+    throw Error('Invite expired. Open a new invite from the host.');
+  }
   const result=await response.json().catch(()=>({error:'Host unavailable. Try again shortly.'}));
   if(result.error)throw Error(result.error);
   return result;
@@ -45,7 +106,7 @@ function selectModel(id){
   $('prompt').placeholder='Message '+names[model]+'…';draw();
 }
 $('effort').onchange=()=>{chosen[model]=$('effort').value};
-async function connect(link){
+async function connect(link,save){
   if(!local){
     if(!link.startsWith(site+'#'))throw Error('Paste the full DEESC invite link.');
     const match=link.slice(site.length+1).match(/^([a-z0-9-]{1,63})\.([a-zA-Z0-9_-]{43})$/);
@@ -55,6 +116,18 @@ async function connect(link){
   $('notice').textContent='Connecting…';
   const result=await api('check');
   if(!result.ready)throw Error('Host unavailable.');
+  if(!local){
+    const same=remembered&&link===activeInvite;
+    activeInvite=link;
+    $('device').hidden=false;
+    if(save&&!same){
+      try{await saveInvite(link)}
+      catch{remembered=false;$('activity').textContent='Could not save access. You can chat in this session.'}
+    }else if(!save){
+      if(remembered)await deviceRecord('forget');
+      remembered=false;
+    }
+  }
   $('link').value='';$('gate').hidden=true;$('room').hidden=false;
   $('clear').hidden=false;$('manage').hidden=!local;
   $('status').textContent=local?'On this PC':'Connected';$('status').className='live';
@@ -62,8 +135,20 @@ async function connect(link){
     'Messages pass through Cloudflare. LM Studio logs them on the host PC. Avoid sensitive information.';
   if(local)void manage('');
 }
-function attempt(link){connect(link).catch(e=>{$('notice').textContent=e.message})}
-$('join').onsubmit=e=>{e.preventDefault();attempt($('link').value.trim())};
+async function attempt(link,save=false){
+  if(connecting)return;
+  connecting=true;$('join').querySelector('button').disabled=true;
+  try{await connect(link,save)}
+  catch(e){
+    $('notice').textContent=e.message;
+    $('forget').hidden=$('retry').hidden=!remembered;
+  }finally{connecting=false;$('join').querySelector('button').disabled=false}
+}
+$('join').onsubmit=e=>{e.preventDefault();void attempt($('link').value.trim(),$('remember').checked)};
+$('retry').onclick=()=>attempt(activeInvite,true);
+window.addEventListener('online',()=>{
+  if(remembered&&activeInvite&&!$('gate').hidden)void attempt(activeInvite,true);
+});
 function scroll(){const t=$('thread');t.scrollTop=t.scrollHeight}
 // Render a small subset of Markdown without accepting HTML, links or remote images.
 function formatAnswer(node,raw){
@@ -199,4 +284,15 @@ const initial=location.href;
 if(location.hash)history.replaceState(null,'',location.pathname);
 if(window.top!==window.self){
   $('join').hidden=true;$('notice').textContent='Open Local Chat in its own browser tab.';
-}else if(local||initial.includes('#'))attempt(initial);
+}else if(local)void attempt(initial);
+else{
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+  (async()=>{
+    try{activeInvite=await recall()}catch{
+      $('remember').checked=false;
+      $('notice').textContent='Device storage unavailable. You can still join for this session.';
+    }
+    if(initial.includes('#'))await attempt(initial,installed||initial===activeInvite);
+    else if(activeInvite)await attempt(activeInvite,true);
+  })();
+}

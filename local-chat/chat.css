@@ -69,3 +69,23 @@ dialog::backdrop{background:#000a}
   #welcome p{font-size:15px}.art{height:16vh}.tag{font-size:10px}#status:before{margin-right:4px}
 }
 @media(max-height:630px){#welcome .art{display:none}#welcome p{margin:8px auto}#welcome h1{font-size:32px}.chooser{margin:6px auto}#welcome{padding:10px 0}}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.remember,.actions{display:flex;align-items:center;justify-content:center;gap:9px;margin:16px 0 0}
+.remember{font-size:15px;cursor:pointer}
+.remember input{accent-color:var(--green);height:19px;width:19px;margin:0;padding:0}
+.fine,#gate .fine{font-size:13px;color:var(--dim);margin:6px auto 12px}
+.install{font-size:14px;color:var(--dim);margin:18px auto 0}
+.install summary{cursor:pointer;color:var(--green)}
+.actions:has(> [hidden]+[hidden]),#notice:empty{display:none}
+#dismiss{font-size:23px;padding:0 10px}
+#devicePanel button:not(#dismiss){width:100%;margin-bottom:10px}
+@media(display-mode:standalone){.install{display:none}}
+@media(max-width:620px){
+  #device:not([hidden])~#status{display:none}
+  #gate .art{height:min(15vh,125px);margin-bottom:6px}
+  #gate{padding:12px 0}
+  #gate h1{margin:10px auto}
+  #gate p{margin:12px auto}
+  #join{margin:20px auto 0}
+}
+@media(max-height:570px){#gate .art{display:none}.controls{margin:4px auto;gap:2px}.chooser{margin:0}.privacy{font-size:11px;margin:5px auto}}

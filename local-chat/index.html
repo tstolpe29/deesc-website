@@ -2,14 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DEESC Chat">
 <meta name="theme-color" content="#090d0a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <title>Local Chat — DEESC</title>
-<link rel="stylesheet" href="chat.css">
-<script defer src="chat.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="chat.css?v=mobile1">
+<script defer src="chat.js?v=mobile1"></script>
 </head>
 <body>
 <header>
@@ -17,6 +23,7 @@
   <span class="crumb">Local Chat</span>
   <div class="tools">
     <button id="manage" hidden>Share</button>
+    <button id="device" hidden>Device</button>
     <button id="clear" hidden>＋ New chat</button>
     <span id="status" role="status">Invite only</span>
   </div>
@@ -26,12 +33,20 @@
     <div class="art" aria-hidden="true"></div>
     <div class="tag">DEESC &nbsp; / &nbsp; PRIVATE ACCESS</div>
     <h1>Local Chat</h1>
-    <p>Chat with Qwen4 or NemoChonk on the host’s PC. Ask the host for a current invite link to join.</p>
+    <p>Enter your private invite to use Qwen4 and NemoChonk on the host’s PC.</p>
     <form id="join">
       <input type="password" id="link" aria-label="Private invite link" placeholder="Paste invite link" required autocomplete="off" spellcheck="false">
       <button class="primary">Join <span aria-hidden="true">↗</span></button>
     </form>
+    <label class="remember"><input id="remember" type="checkbox" checked> Remember this device</label>
+    <p class="fine">Leave this off on shared devices.</p>
     <p id="notice" role="alert"></p>
+    <div class="actions"><button id="retry" hidden>Reconnect</button><button id="forget" hidden>Forget device</button></div>
+    <details class="install"><summary>Install on your phone</summary>
+      <p>On iPhone, open this page in Safari. Tap Share → Add to Home Screen, then choose Open as Web App.</p>
+      <p>On Android, use Chrome’s menu → Add to Home screen → Install.</p>
+      <p>Open the app from your home screen and paste the invite there once.</p>
+    </details>
     <noscript>JavaScript is required to chat.</noscript>
   </section>
   <section id="room" hidden>
@@ -70,6 +85,14 @@
     <p>Anyone with this link can use both models. Replacing it disconnects all guests and cancels their requests.</p>
   </div>
   <button id="toggle">Start sharing</button>
+</dialog>
+<dialog id="devicePanel">
+  <div class="row"><b>This device</b><button id="dismiss" aria-label="Close">×</button></div>
+  <p id="deviceInfo" role="status"></p>
+  <button id="saveDevice" class="primary">Remember this device</button>
+  <button id="signOut">Sign out and forget</button>
+  <p class="fine">Only the connection is saved. Chat history stays in the current tab. A new invite is required when the host changes the link.</p>
+  <p class="install">For a home screen app, use Safari’s Share menu or Chrome’s menu and choose Add to Home Screen. Open the installed app and enter your invite once.</p>
 </dialog>
 </body>
 </html>
