@@ -286,6 +286,14 @@ if(window.top!==window.self){
   $('join').hidden=true;$('notice').textContent='Open Local Chat in its own browser tab.';
 }else if(local)void attempt(initial);
 else{
+  // A phone can route an invite back into the already open app without a page load.
+  window.addEventListener('hashchange',()=>{
+    if(!location.hash)return;
+    const link=location.href;
+    history.replaceState(null,'',location.pathname);
+    // Never move an open conversation to a different host.
+    if(!$('gate').hidden)void attempt(link,installed||link===activeInvite);
+  });
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
   (async()=>{
     try{activeInvite=await recall()}catch{
