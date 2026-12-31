@@ -9,90 +9,101 @@
 <meta name="theme-color" content="#090d0a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <title>Local Chat — DEESC</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="chat.css?v=mobile1">
-<script defer src="chat.js?v=mobile2"></script>
+<link rel="stylesheet" href="chat.css?v=codes1">
+<script defer src="chat.js?v=codes1"></script>
 </head>
 <body>
 <header>
   <a href="https://deescproto.com/" class="brand" aria-label="DEESC home"><svg width="29" height="25" viewBox="0 0 29 25" aria-hidden="true"><path fill="currentColor" d="M0 1h13l12 11-12 12H0l12-12zm16 0h5l8 8v7l-8 8h-5l11-12z"/></svg> DEESC</a>
   <span class="crumb">Local Chat</span>
   <div class="tools">
-    <button id="manage" hidden>Share</button>
+    <button id="manage" hidden>Access codes</button>
     <button id="device" hidden>Device</button>
     <button id="clear" hidden>＋ New chat</button>
-    <span id="status" role="status">Invite only</span>
+    <span id="status" role="status">Private chat</span>
   </div>
 </header>
 <main>
-  <section id="gate">
+  <section id="gate" aria-labelledby="gateTitle">
     <div class="art" aria-hidden="true"></div>
-    <div class="tag">DEESC &nbsp; / &nbsp; PRIVATE ACCESS</div>
-    <h1>Local Chat</h1>
-    <p>Enter your private invite to use Qwen4 and NemoChonk on the host’s PC.</p>
+    <h1 id="gateTitle">Local Chat</h1>
+    <fieldset id="method">
+      <legend class="sr">Sign-in method</legend>
+      <label><input type="radio" name="kind" value="guest" checked><span>Guest code</span></label>
+      <label><input type="radio" name="kind" value="owner"><span>Host · Authy</span></label>
+    </fieldset>
+    <p id="help">Enter the six-digit code from your host.</p>
     <form id="join">
-      <input type="password" id="link" aria-label="Private invite link" placeholder="Paste invite link" required autocomplete="off" spellcheck="false">
-      <button class="primary">Join <span aria-hidden="true">↗</span></button>
+      <label class="sr" for="accessCode">Six-digit access code</label>
+      <input id="accessCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autocomplete="one-time-code" enterkeyhint="go" spellcheck="false" required aria-describedby="help">
+      <button class="primary">Enter chat <span aria-hidden="true">↗</span></button>
     </form>
     <label class="remember"><input id="remember" type="checkbox" checked> Remember this device</label>
-    <p class="fine">Leave this off on shared devices.</p>
     <p id="notice" role="alert"></p>
     <div class="actions"><button id="retry" hidden>Reconnect</button><button id="forget" hidden>Forget device</button></div>
     <details class="install"><summary>Install on your phone</summary>
-      <p>On iPhone, open this page in Safari. Tap Share → Add to Home Screen, then choose Open as Web App.</p>
-      <p>On Android, use Chrome’s menu → Add to Home screen → Install.</p>
-      <p>Open the app from your home screen and paste the invite there once.</p>
+      <p>In Safari, tap Share → Add to Home Screen. In Chrome, open the menu and select Install app or Add to Home screen.</p>
     </details>
     <noscript>JavaScript is required to chat.</noscript>
   </section>
-  <section id="room" hidden>
+  <section id="room" hidden aria-label="Chat">
     <div class="controls">
-    <div class="chooser" role="group" aria-label="Select model">
-      <button data-model="qwen" aria-pressed="true">Qwen4 <small>35B</small></button>
-      <button data-model="nemo" aria-pressed="false">NemoChonk <small>95B</small></button>
-    </div>
-    <label class="effort">Reasoning
-      <select id="effort" aria-label="Reasoning level"></select>
-    </label>
+      <label class="picker">Model <select id="modelList" aria-label="Model"></select></label>
+      <label class="picker" id="effortWrap">Reasoning <select id="effort" aria-label="Reasoning level"></select></label>
     </div>
     <div id="thread" tabindex="0" aria-label="Conversation">
       <div id="welcome">
         <div class="art" aria-hidden="true"></div>
         <div id="spec" class="tag"></div>
         <h1>What’s on your mind?</h1>
-        <p>Choose a model and reasoning level above. Higher levels can take longer. Switch either setting between messages.</p>
       </div>
       <div id="messages" role="log" aria-label="Chat messages"></div>
     </div>
     <div id="activity" role="status"></div>
+    <div id="imageTools" hidden><label class="fileButton" for="sourceImage">Add photo to edit</label><input id="sourceImage" type="file" accept="image/jpeg,image/png,image/webp"><span id="imageNote"></span><button id="removeImage" hidden>Remove</button></div>
     <form id="ask">
-      <textarea rows="2" id="prompt" placeholder="Message Qwen4…" aria-label="Your message" required></textarea>
+      <textarea rows="2" id="prompt" placeholder="Message your model…" aria-label="Your message" required></textarea>
       <button class="primary" id="send" aria-label="Send message" title="Send message">↑</button>
     </form>
     <p class="privacy" id="privacy"></p>
   </section>
 </main>
-<dialog id="panel">
-  <div class="row"><b>Share Local Chat</b><button id="close" aria-label="Close">×</button></div>
-  <p id="connection" role="status"></p>
-  <div id="sharing" hidden>
-    <input readonly id="invite" aria-label="Current invite link">
-    <div class="row"><button id="copy" class="primary">Copy invite</button><button id="rotate">Replace link</button></div>
-    <p>Anyone with this link can use both models. Replacing it disconnects all guests and cancels their requests.</p>
-  </div>
-  <button id="toggle">Start sharing</button>
+<dialog id="panel" aria-labelledby="accessTitle">
+  <div class="row"><h2 id="accessTitle">Access codes</h2><button id="close" aria-label="Close access codes">×</button></div>
+  <div class="siteRow"><a href="https://deescproto.com/local-chat/" target="_blank" rel="noreferrer">deescproto.com/local-chat/</a><button id="copySite" class="subtle">Copy link</button></div>
+  <form id="issue">
+    <label class="picker">Valid for
+      <select id="duration"><option value="1">1 hour</option><option value="24" selected>24 hours</option><option value="48">48 hours</option><option value="168">1 week</option></select>
+    </label>
+    <button class="primary">Create code</button>
+  </form>
+  <div id="issued" hidden><div><span class="caption">New guest code</span><output id="newCode"></output></div><button id="copyCode">Copy code</button></div>
+  <p id="adminNotice" role="status"></p>
+  <section class="panelSection"><h3>Active codes</h3><ul id="codeList"></ul></section>
+  <section class="panelSection" id="authSettings" hidden>
+    <h3>Host sign-in</h3>
+    <p id="totpStatus"></p><button id="begin">Set up Authy</button>
+    <div id="enrollment" hidden>
+      <p>In Authy, add an account and scan this QR code.</p>
+      <canvas id="qrCanvas" aria-label="Authy setup QR code"></canvas>
+      <details><summary>Enter a setup key instead</summary><code id="manualKey"></code></details>
+      <form id="confirmTotp"><label for="verifyCode">Code from Authy</label><input id="verifyCode" type="text" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000" maxlength="6" autocomplete="one-time-code" required><button class="primary">Verify</button></form>
+    </div>
+  </section>
+  <section class="panelSection hostConnectivity" id="serverSettings" hidden>
+    <div><h3>Remote access</h3><p id="connection" role="status"></p></div><button id="toggle"></button>
+  </section>
 </dialog>
-<dialog id="devicePanel">
-  <div class="row"><b>This device</b><button id="dismiss" aria-label="Close">×</button></div>
+<dialog id="devicePanel" aria-labelledby="deviceTitle">
+  <div class="row"><h2 id="deviceTitle">This device</h2><button id="dismiss" aria-label="Close device settings">×</button></div>
   <p id="deviceInfo" role="status"></p>
   <button id="saveDevice" class="primary">Remember this device</button>
   <button id="signOut">Sign out and forget</button>
-  <p class="fine">Only the connection is saved. Chat history stays in the current tab. A new invite is required when the host changes the link.</p>
-  <p class="install">For a home screen app, use Safari’s Share menu or Chrome’s menu and choose Add to Home Screen. Open the installed app and enter your invite once.</p>
 </dialog>
 </body>
 </html>

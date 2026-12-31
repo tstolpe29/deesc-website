@@ -1,154 +1,252 @@
 'use strict';
-const $=id=>document.getElementById(id);
-const local=location.origin==='http://127.0.0.1:39410';
-const site='https://deescproto.com/local-chat/';
-const names={qwen:'Qwen4',nemo:'NemoChonk'};
-const levels={qwen:{off:'Off',low:'Low',high:'High',xhigh:'Extra High'},nemo:{off:'Off',low:'Low',high:'High',max:'Max'}};
-const chosen={qwen:'low',nemo:'off'};
-const buttons=[...document.querySelectorAll('[data-model]')];
-let model='qwen',base='',token='',historyList=[],running=null,shareState='';
-let remembered=false,connecting=false,activeInvite='';
-const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-if(installed)document.querySelectorAll('.install').forEach(item=>item.hidden=true);
-// No login data in cookies, the app manifest, the service worker or the page URL.
-async function deviceRecord(action,record){
-  const db=await new Promise((resolve,reject)=>{
-    const req=indexedDB.open('deesc-local-chat',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('connection');
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=req.onblocked=()=>reject(Error('Device storage unavailable'));
+
+const $ = id => document.getElementById(id);
+const local = location.origin === 'http://127.0.0.1:39410';
+const site = 'https://deescproto.com/local-chat/';
+const openAccessOnStart = local && new URLSearchParams(location.search).has('access');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const dateLabel = time => new Date(time).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+let base = local ? location.origin : '';
+let role = '', token = '', expiresAt = 0, remembered = false, connecting = false;
+let sessionTimer, shareTimer, shareState = '', enrollPending = false, qrLoad;
+let catalog = new Map(), model = '', choices = new Map(), historyList = [], running = null;
+let sourceImage = '', imageTask = 0;
+const chooser = $('modelList');
+
+async function deviceRecord(action, record) {
+  const db = await new Promise((resolve, reject) => {
+    const req = indexedDB.open('deesc-local-chat', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('connection');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = req.onblocked = () => reject(Error('Device storage unavailable.'));
   });
-  try{
-    return await new Promise((resolve,reject)=>{
-      const tx=db.transaction('connection',action==='get'?'readonly':'readwrite');
-      const store=tx.objectStore('connection');
-      const req=action==='save'?store.put(record,'host'):action==='forget'?store.delete('host'):store.get('host');
-      tx.oncomplete=()=>resolve(req.result);
-      tx.onabort=tx.onerror=()=>reject(Error('Could not access device storage'));
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('connection', action === 'get' ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('connection');
+      const req = action === 'save' ? store.put(record, 'host') : action === 'forget' ? store.delete('host') : store.get('host');
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = tx.onabort = () => reject(Error('Could not access device storage.'));
     });
-  }finally{db.close()}
+  } finally { db.close(); }
 }
-async function saveInvite(link){
-  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(link));
-  await deviceRecord('save',{key,iv,data});
-  remembered=true;
+async function rememberSession() {
+  const key = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const content = JSON.stringify({token, expiresAt});
+  const data = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(content));
+  await deviceRecord('save', {version:2, key, iv, data});
+  remembered = true;
 }
-async function recall(){
-  const saved=await deviceRecord('get');
-  if(!saved)return '';
-  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:saved.iv},saved.key,saved.data);
-  remembered=true;
-  return new TextDecoder().decode(bytes);
-}
-async function forgetDevice(){
-  try{await deviceRecord('forget')}catch{
-    if(remembered){$('deviceInfo').textContent=$('notice').textContent='Could not remove this connection. Clear site data for DEESC.';return}
-  }
-  if(running)running.cancel=true;
-  token='';base='';activeInvite='';remembered=false;
-  location.replace(site);
-}
-function deviceInfo(){
-  $('saveDevice').hidden=remembered;
-  $('deviceInfo').textContent=remembered?'You’re signed in on this device. Anyone who can open this app can use your invite.':
-    'This session is temporary. Remember the connection on a private device to open chat directly next time.';
-}
-$('device').onclick=()=>{deviceInfo();$('devicePanel').showModal()};
-$('dismiss').onclick=()=>$('devicePanel').close();
-$('saveDevice').onclick=async()=>{
-  try{await saveInvite(activeInvite);deviceInfo()}
-  catch{$('deviceInfo').textContent='Storage unavailable. Try a regular browser window outside private mode.'}
-};
-$('forget').onclick=$('signOut').onclick=forgetDevice;
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function draw(){
-  for(const box of document.querySelectorAll('.art')){
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox','0 0 360 200');
-    for(let i=0;i<39;i++){
-      const t=i/38,curve=document.createElementNS(svg.namespaceURI,'path');
-      const y=100+44*Math.sin(t*6.28),a=152*Math.cos(t*3.14+(model==='nemo'?0.7:0)),b=140*Math.sin(t*3.14);
-      curve.setAttribute('d','M 9 '+y+' C 110 '+(102-a)+' 122 '+(102-b)+' 180 100 S 265 '+(100+a)+' 351 '+(200-y));
-      curve.setAttribute('fill','none');curve.setAttribute('stroke','#cafa69');
-      curve.setAttribute('stroke-opacity',String(0.24+t*0.69));curve.setAttribute('stroke-width','1');
-      svg.append(curve);
+async function restoreSession() {
+  const saved = await deviceRecord('get');
+  if (!saved) return false;
+  if (saved.version === 2) {
+    const bytes = await crypto.subtle.decrypt({name:'AES-GCM', iv:saved.iv}, saved.key, saved.data);
+    const session = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof session.token === 'string' && session.token && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now()) {
+      token = session.token; expiresAt = session.expiresAt; remembered = true; return true;
     }
-    box.replaceChildren(svg);
   }
+  await deviceRecord('forget');
+  return false;
 }
-async function api(route,data={},timeout=15000){
-  const headers={'Content-Type':'application/json'};
-  if(!local)headers.Authorization='Bearer '+token;
+async function discover() {
+  if (local) return location.origin;
+  const path = new URL('endpoint.json', site);
+  path.searchParams.set('v', Date.now());
+  const reply = await fetch(path, {credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(12000)});
+  if (!reply.ok) throw Error('Remote access is offline. Try again when the host is online.');
+  const pointer = await reply.json();
+  const registry = 'https://raw.githubusercontent.com/tstolpe29/deesc-website/chat-endpoint/endpoint.json';
+  if (pointer.directory !== registry) throw Error('The host directory is unavailable.');
+  const contents = new URL('https://api.github.com/repos/tstolpe29/deesc-website/contents/endpoint.json');
+  contents.searchParams.set('ref','chat-endpoint');
+  contents.searchParams.set('t',Date.now());
+  const options = {credentials:'omit', cache:'no-store', redirect:'error'};
+  let record;
+  try {
+    const live = await fetch(contents,{...options, headers:{Accept:'application/vnd.github.raw+json'}, signal:AbortSignal.timeout(8000)});
+    if (!live.ok) throw Error('Directory lookup failed.');
+    record = await live.json();
+  } catch {
+    const fallback = await fetch(registry+'?t='+Date.now(), {...options, signal:AbortSignal.timeout(10000)});
+    if (!fallback.ok) throw Error('The host directory is unavailable.');
+    record = await fallback.json();
+  }
+  const route = record?.endpoint;
+  if (typeof route !== 'string' || !/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/.test(route)) {
+    throw Error('Remote access is offline. Try again when the host is online.');
+  }
+  return route;
+}
+async function sendRequest(route, data, timeout) {
+  const headers = {'Content-Type':'application/json'};
+  if (!local && token && route !== 'redeem' && route !== 'owner-login') headers.Authorization = 'Bearer ' + token;
+  return fetch(base + '/' + route, {method:'POST', headers, credentials:'omit', cache:'no-store', redirect:'error',
+    body:JSON.stringify(data), signal:AbortSignal.timeout(timeout)});
+}
+async function api(route, data = {}, timeout = 20000) {
+  if (!base) base = await discover();
   let response;
-  try{
-    response=await fetch(base+'/'+route,{method:'POST',headers,redirect:'error',credentials:'omit',
-      body:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
-  }catch{throw Error(local?'Host stopped. Run Start Chat on this PC.':'Host unreachable. Check your connection or ask for a fresh invite.')}
-  if(response.status===401){
-    if(remembered&&activeInvite===site+'#'+base.slice(8).split('.')[0]+'.'+token){
-      await deviceRecord('forget').catch(()=>{});remembered=false;
-      $('forget').hidden=$('retry').hidden=true;
+  try { response = await sendRequest(route, data, timeout); } catch {}
+  if (!local && (!response || [502,503,504,530].includes(response.status))) {
+    const old = base;
+    try { base = await discover(); } catch {}
+    if (base !== old && ['check','models','poll'].includes(route)) {
+      try { response = await sendRequest(route, data, timeout); } catch {}
     }
-    throw Error('Invite expired. Open a new invite from the host.');
   }
-  const result=await response.json().catch(()=>({error:'Host unavailable. Try again shortly.'}));
-  if(result.error)throw Error(result.error);
+  if (!response) throw Error(local ? 'Host unavailable. Run Start Chat on this PC.' : 'Host unavailable. Check your connection and try again.');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.error) {
+    if (response.status === 401 && token && !['redeem','owner-login','host'].includes(route)) {
+      await clearSession('Your session ended. Enter a code to sign in again.');
+    }
+    throw Error(result.error || (response.status === 429 ? 'Too many attempts. Try again later.' : 'Host unavailable. Please try again.'));
+  }
   return result;
 }
-function selectModel(id){
-  model=id;
-  $('effort').replaceChildren(...Object.entries(levels[model]).map(([value,label])=>new Option(label,value)));
-  $('effort').value=chosen[model];
-  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.model===model));
-  $('spec').textContent=model==='qwen'?'QWEN4  /  35B A3B  /  Q8_0  /  128K CONTEXT':'NEMOCHONK NANO  /  95B A7B  /  MXFP4';
-  $('prompt').placeholder='Message '+names[model]+'…';draw();
+function clearPhoto() {
+  imageTask++; sourceImage = '';
+  $('sourceImage').value = ''; $('imageNote').textContent = ''; $('removeImage').hidden = true;
 }
-$('effort').onchange=()=>{chosen[model]=$('effort').value};
-async function connect(link,save){
-  if(!local){
-    if(!link.startsWith(site+'#'))throw Error('Paste the full DEESC invite link.');
-    const match=link.slice(site.length+1).match(/^([a-z0-9-]{1,63})\.([a-zA-Z0-9_-]{43})$/);
-    if(!match)throw Error('This invite is incomplete. Copy the entire link.');
-    base='https://'+match[1]+'.trycloudflare.com';token=match[2];
-  }
-  $('notice').textContent='Connecting…';
-  const result=await api('check');
-  if(!result.ready)throw Error('Host unavailable.');
-  if(!local){
-    const same=remembered&&link===activeInvite;
-    activeInvite=link;
-    $('device').hidden=false;
-    if(save&&!same){
-      try{await saveInvite(link)}
-      catch{remembered=false;$('activity').textContent='Could not save access. You can chat in this session.'}
-    }else if(!save){
-      if(remembered)await deviceRecord('forget');
-      remembered=false;
+function resetChat() {
+  historyList = [];
+  $('messages').replaceChildren(); $('welcome').hidden = false;
+  $('activity').textContent = ''; $('prompt').value = ''; clearPhoto(); fit();
+}
+async function clearSession(message = '') {
+  clearTimeout(sessionTimer); clearTimeout(shareTimer);
+  const wasSaved = remembered;
+  token = ''; role = ''; expiresAt = 0; remembered = false;
+  if (running) running.cancel = true;
+  if ($('panel').open) $('panel').close();
+  if ($('devicePanel').open) $('devicePanel').close();
+  clearEnrollment(); clearIssued(); $('codeList').replaceChildren();
+  $('device').hidden = $('manage').hidden = $('clear').hidden = $('room').hidden = true;
+  $('gate').hidden = false; $('status').textContent = 'Private chat'; $('status').className = '';
+  $('forget').hidden = $('retry').hidden = !local;
+  $('notice').textContent = message;
+  resetChat();
+  if (wasSaved) await deviceRecord('forget').catch(() => { $('notice').textContent = 'Clear DEESC site data to forget this device.'; });
+}
+function draw() {
+  for (const box of document.querySelectorAll('.art')) {
+    if (box.hasChildNodes()) continue;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 360 200');
+    for (let i = 0; i < 39; i++) {
+      const t = i / 38, curve = document.createElementNS(svg.namespaceURI,'path');
+      const y = 100+44*Math.sin(t*6.28), a=152*Math.cos(t*3.14), b=140*Math.sin(t*3.14);
+      curve.setAttribute('d','M 9 '+y+' C 110 '+(102-a)+' 122 '+(102-b)+' 180 100 S 265 '+(100+a)+' 351 '+(200-y));
+      curve.setAttribute('fill','none'); curve.setAttribute('stroke','#cafa69');
+      curve.setAttribute('stroke-opacity',String(.24+t*.69)); curve.setAttribute('stroke-width','1');
+      svg.append(curve);
     }
+    box.append(svg);
   }
-  $('link').value='';$('gate').hidden=true;$('room').hidden=false;
-  $('clear').hidden=false;$('manage').hidden=!local;
-  $('status').textContent=local?'On this PC':'Connected';$('status').className='live';
-  $('privacy').textContent=local?'Runs on this PC. LM Studio logs messages here. Use Share to manage remote access.':
-    'Messages pass through Cloudflare. LM Studio logs them on the host PC. Avoid sensitive information.';
-  if(local)void manage('');
 }
-async function attempt(link,save=false){
-  if(connecting)return;
-  connecting=true;$('join').querySelector('button').disabled=true;
-  try{await connect(link,save)}
-  catch(e){
-    $('notice').textContent=e.message;
-    $('forget').hidden=$('retry').hidden=!remembered;
-  }finally{connecting=false;$('join').querySelector('button').disabled=false}
+function selectModel(id) {
+  model = id;
+  const item = catalog.get(id);
+  const image = item?.kind === 'image';
+  const levels = Object.entries(item?.levels || {});
+  $('effort').replaceChildren(...levels.map(([value, label]) => new Option(label, value)));
+  const choice = choices.get(id);
+  $('effort').value = levels.some(([key]) => key === choice) ? choice : (item?.defaultEffort || levels[0]?.[0] || '');
+  $('effortWrap').hidden = levels.length < 2 || image;
+  $('imageTools').hidden = !image; clearPhoto();
+  $('prompt').placeholder = image ? 'Describe the image or edit…' : (item ? 'Message '+item.name+'…' : 'Waiting for a model…');
+  $('spec').textContent = item ? [item.quant, item.context ? Number(item.context).toLocaleString()+' token context' : '', image ? 'Image generation & editing' : ''].filter(Boolean).join('  /  ') : '';
+  $('send').disabled = $('prompt').disabled = !item;
 }
-$('join').onsubmit=e=>{e.preventDefault();void attempt($('link').value.trim(),$('remember').checked)};
-$('retry').onclick=()=>attempt(activeInvite,true);
-window.addEventListener('online',()=>{
-  if(remembered&&activeInvite&&!$('gate').hidden)void attempt(activeInvite,true);
-});
+$('effort').onchange = () => choices.set(model, $('effort').value);
+chooser.onchange = () => selectModel(chooser.value);
+async function enter() {
+  const state = await api('check');
+  if (!state.ready) throw Error('The host is starting. Please try again.');
+  role = local ? 'local' : state.role;
+  if (!local) {
+    if (!['owner','guest'].includes(role) || !Number.isFinite(state.expiresAt)) throw Error('Sign in again to continue.');
+    expiresAt = state.expiresAt;
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(() => void clearSession('Your session ended. Sign in again.'), Math.max(0,expiresAt-Date.now()));
+  }
+  $('gate').hidden = true; $('room').hidden = false;
+  $('clear').hidden = false; $('device').hidden = local;
+  $('manage').hidden = !['owner','local'].includes(role);
+  $('status').textContent = local ? 'On this PC' : 'Connected'; $('status').className = 'live';
+  $('privacy').textContent = local ? 'Runs on this PC.' : 'Cloudflare carries remote traffic. LM Studio can log chats on the host PC.';
+  $('accessCode').value = ''; $('activity').textContent = 'Finding models…';
+  if (local && openAccessOnStart && !$('panel').open) openPanel();
+  await refreshModels();
+}
+async function refreshModels() {
+  try {
+    const result = await api('models', {}, 30000);
+    if (!role) return;
+    catalog = new Map(result.models.map(item => [item.id, item]));
+    chooser.replaceChildren(...result.models.map(item => new Option(item.name, item.id)));
+    const preferred = catalog.has(model) ? model : (catalog.has('qwen') ? 'qwen' : result.models[0]?.id || '');
+    chooser.value = preferred; selectModel(preferred);
+    $('activity').textContent = catalog.size ? '' : 'No matching models are available. Check LM Studio and refresh.';
+  } catch (e) {
+    if (!role) return;
+    selectModel(''); $('activity').textContent = e.message;
+    const retry = document.createElement('button'); retry.textContent = 'Refresh models'; retry.onclick = () => { retry.remove(); void refreshModels(); };
+    $('activity').append(' ', retry);
+  }
+}
+async function authenticate(resume = false) {
+  if (connecting) return;
+  connecting = true;
+  const submit = $('join').querySelector('button');
+  submit.disabled = true; $('notice').textContent = 'Connecting…';
+  try {
+    base = await discover();
+    if (!local && !resume) {
+      const code = $('accessCode').value.trim();
+      if (!/^[0-9]{6}$/.test(code)) throw Error('Enter all six digits.');
+      const kind = document.querySelector('input[name=kind]:checked').value;
+      const grant = await api(kind === 'owner' ? 'owner-login' : 'redeem', {code});
+      if (typeof grant.token !== 'string' || !grant.token) throw Error('Could not sign in. Please try again.');
+      token = grant.token; expiresAt = grant.expiresAt;
+    }
+    await enter();
+    if (!local && !resume && role) {
+      try {
+        if ($('remember').checked) await rememberSession();
+        else { await deviceRecord('forget'); remembered = false; }
+      } catch { $('activity').textContent = 'Connected for this session. Device storage is unavailable.'; }
+    }
+    $('notice').textContent = '';
+  } catch (e) {
+    $('notice').textContent = e.message;
+    $('retry').hidden = !(local || remembered); $('forget').hidden = !remembered;
+  } finally { connecting = false; submit.disabled = false; }
+}
+$('join').onsubmit = e => { e.preventDefault(); void authenticate(); };
+$('method').onchange = () => {
+  const host = document.querySelector('input[name=kind]:checked').value === 'owner';
+  $('help').textContent = host ? 'Enter the current DEESC code from Authy.' : 'Enter the six-digit code from your host.';
+  $('accessCode').value = ''; $('accessCode').focus(); $('notice').textContent = '';
+};
+$('retry').onclick = () => authenticate(true);
+$('device').onclick = () => {
+  $('saveDevice').hidden = remembered;
+  $('deviceInfo').textContent = (remembered ? 'This device stays signed in until ' : 'This session ends ') + dateLabel(expiresAt) + '.';
+  $('devicePanel').showModal();
+};
+$('dismiss').onclick = () => $('devicePanel').close();
+$('saveDevice').onclick = async () => {
+  try { await rememberSession(); $('saveDevice').hidden = true; $('deviceInfo').textContent = 'Remembered until '+dateLabel(expiresAt)+'.'; }
+  catch { $('deviceInfo').textContent = 'Device storage unavailable.'; }
+};
+$('forget').onclick = $('signOut').onclick = async () => {
+  const logout = token ? api('logout', {}).catch(() => {}) : Promise.resolve();
+  await clearSession('Signed out on this device.'); await logout;
+};
 function scroll(){const t=$('thread');t.scrollTop=t.scrollHeight}
 // Render a small subset of Markdown without accepting HTML, links or remote images.
 function formatAnswer(node,raw){
@@ -182,125 +280,240 @@ function message(who,content){
   answer.className='answer';answer.textContent=content;article.append(answer);
   $('messages').append(article);scroll();return answer;
 }
-function busy(on){
-  $('effort').disabled=on;
-  for(const b of buttons)b.disabled=on;
-  $('clear').disabled=on;
-  $('send').textContent=on?'■':'↑';
-  $('send').title=on?'Stop generating':'Send message';
-  $('send').setAttribute('aria-label',$('send').title);
-  $('prompt').required=!on;
+
+function busy(on) {
+  $('effort').disabled = chooser.disabled = $('clear').disabled = $('sourceImage').disabled = $('removeImage').disabled = on;
+  $('send').textContent = on ? '■' : '↑';
+  $('send').setAttribute('aria-label', on ? 'Stop generating' : 'Send message');
+  $('send').title = $('send').getAttribute('aria-label'); $('prompt').required = !on;
 }
-function fit(){
-  $('prompt').rows=2;
-  while($('prompt').scrollHeight>$('prompt').clientHeight+2&&$('prompt').rows<7)$('prompt').rows++;
+function fit() {
+  const input = $('prompt'); input.rows=2;
+  if (!input.offsetWidth) return;
+  while (input.scrollHeight > input.clientHeight+2 && input.rows<7) input.rows++;
 }
-$('prompt').oninput=fit;
-$('prompt').onkeydown=e=>{
-  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){
-    e.preventDefault();if(!running)$('ask').requestSubmit();
+$('prompt').oninput = fit;
+$('prompt').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) {
+    e.preventDefault(); if (!running) $('ask').requestSubmit();
   }
 };
-$('ask').onsubmit=async e=>{
+function readData(blob) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(Error('Could not read that photo.'));
+    reader.readAsDataURL(blob);
+  });
+}
+$('sourceImage').onchange = async () => {
+  const file = $('sourceImage').files[0]; clearPhoto();
+  if (!file) return;
+  const id = imageTask;
+  try {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw Error('Choose a JPEG, PNG or WebP photo.');
+    if (file.size > 32*1024*1024) throw Error('Choose a photo smaller than 32 MB.');
+    $('imageNote').textContent = 'Preparing photo…'; $('send').disabled = true;
+    let blob = file;
+    if (file.size > 2800000) {
+      const img = await createImageBitmap(file);
+      try {
+        const ratio = Math.min(1,1536/Math.max(img.width,img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(img.width*ratio)); canvas.height=Math.max(1,Math.round(img.height*ratio));
+        const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.83));
+        if (!blob || blob.size>2800000) throw Error('Choose a smaller photo.');
+      } finally { img.close(); }
+    }
+    const image = await readData(blob);
+    if (id !== imageTask) return;
+    sourceImage = image; $('imageNote').textContent = file.name; $('removeImage').hidden=false;
+  } catch (e) { if(id===imageTask) $('imageNote').textContent=e.message; }
+  finally { if(id===imageTask) $('send').disabled=false; }
+};
+$('removeImage').onclick = () => { clearPhoto(); $('send').disabled=false; };
+function showGenerated(node, url) {
+  if (typeof url!=='string' || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(url)) throw Error('The image could not be displayed.');
+  const img=document.createElement('img'); img.alt='Generated image'; img.className='generated'; img.src=url;
+  const save=document.createElement('a'); save.href=url; save.download='deesc-image.'+(url.startsWith('data:image/jpeg')?'jpg':url.startsWith('data:image/webp')?'webp':'png');
+  save.textContent='Save image'; save.className='download'; node.replaceChildren(img,save);
+}
+$('ask').onsubmit = async e => {
   e.preventDefault();
-  if(running){running.cancel=true;$('activity').textContent='Stopping…';return}
-  const content=$('prompt').value.trim();
-  if(!content)return;
-  const turn={role:'user',content},messages=[...historyList,turn],bytes=m=>new TextEncoder().encode(m.content).length;
-  const qwen=model==='qwen',maxBytes=qwen?2097152:12000;
-  $('activity').className='';
-  if(bytes(turn)>(qwen?maxBytes:11000)){$('activity').textContent='Message too long. Please shorten it.';return}
-  let trimmed=false,total=messages.reduce((sum,m)=>sum+bytes(m),0);
-  while(messages.length>(qwen?8191:31)||total>maxBytes){
-    total-=bytes(messages[0])+bytes(messages[1]);messages.splice(0,2);trimmed=true;
+  if (running) {running.cancel=true; $('activity').textContent='Stopping…'; return;}
+  const item=catalog.get(model), content=$('prompt').value.trim();
+  if (!content || !item) return;
+  const isImage=item.kind==='image';
+  const bytes=m=>new TextEncoder().encode(m.content).length;
+  const turn={role:'user',content};
+  const maxBytes=item.maxInputBytes || (model==='qwen'?2097152:12000);
+  const maxMessages=item.maxMessages || (model==='qwen'?8191:31);
+  if (isImage ? content.length>4000 : bytes(turn)>maxBytes) { $('activity').textContent='Message too long. Please shorten it.'; return; }
+  const messages=isImage?[turn]:[...historyList,turn];
+  let total=messages.reduce((sum,m)=>sum+bytes(m),0),trimmed=false;
+  while (!isImage && messages.length>1 && (messages.length>maxMessages || total>maxBytes)) {
+    total-=bytes(messages[0])+bytes(messages[1]); messages.splice(0,2); trimmed=true;
   }
-  const task=running={cancel:false};
-  busy(true);$('welcome').hidden=true;$('prompt').value='';fit();
+  const task=running={cancel:false}, effort=$('effort').value || item.defaultEffort || 'off';
+  const sendData={model,messages,effort};
+  if (isImage && sourceImage) sendData.image=sourceImage;
+  busy(true); $('welcome').hidden=true; $('prompt').value=''; fit(); $('activity').className='';
   message('',content);
-  const effort=chosen[model];
-  const out=message(names[model]+' · '+levels[model][effort],'');
+  const label=item.levels?.[effort];
+  const out=message(item.name+(label && Object.keys(item.levels).length>1?' · '+label:''),'');
   $('activity').textContent='Sending…';
-  try{
-    const {id}=await api('ask',{model,messages,effort});
+  try {
+    const {id}=await api('ask',sendData,45000);
     let reply='';
-    while(true){
-      if(task.cancel){
-        await api('cancel',{id}).catch(()=>{});
-        $('activity').textContent='Stopped.';out.textContent||='Stopped.';break;
+    while (true) {
+      if (task.cancel) {
+        if (role) await api('cancel',{id}).catch(()=>{});
+        $('activity').textContent='Stopped.'; out.textContent||='Stopped.'; break;
       }
-      const r=await api('poll',{id,cursor:reply.length});
-      if(task.cancel)continue;
+      const r=await api('poll',{id,cursor:reply.length},45000);
+      if (task.cancel) continue;
       const t=$('thread'),near=t.scrollHeight-t.scrollTop-t.clientHeight<110;
-      if(r.cursor){reply=reply.slice(0,r.cursor)+r.text;if(r.text)out.append(r.text)}
-      else{reply=r.text;out.textContent=reply}
-      if(near)scroll();
-      if(r.done){
-        out.raw=reply;formatAnswer(out,reply);if(near)scroll();
-        historyList=[...messages.slice(r.dropped||0),{role:'assistant',content:reply}];
+      if (r.cursor) { reply=reply.slice(0,r.cursor)+(r.text||''); if (r.text) out.append(r.text); }
+      else { reply=r.text||''; out.textContent=reply; }
+      if (near) scroll();
+      if (r.done) {
+        if (r.error) throw Error(r.error);
+        if (isImage) {
+          if (!r.image) throw Error('The renderer returned no image.');
+          showGenerated(out,r.image); clearPhoto();
+        } else {
+          out.raw=reply; formatAnswer(out,reply);
+          if(reply) historyList=[...messages.slice(r.dropped||0),{role:'assistant',content:reply}];
+        }
+        if (near) scroll();
         $('activity').textContent=r.state!=='Done'?r.state:trimmed||r.dropped?'Earlier messages fell outside the context window.':
-          r.inputTokens?r.inputTokens.toLocaleString()+' input tokens · 128K context':'';
-        void api('cancel',{id}).catch(()=>{});break;
+          r.inputTokens?r.inputTokens.toLocaleString()+' input tokens':'';
+        void api('cancel',{id}).catch(()=>{}); break;
       }
-      $('activity').textContent=r.state+'…';
+      $('activity').textContent=(r.state||'Working')+'…';
       await wait(r.state==='Writing'?320:900);
     }
-  }catch(err){
-    out.textContent||='Reply unavailable.';
-    $('activity').className='error';$('activity').textContent=err.message;
-    if(!$('prompt').value)$('prompt').value=content;
+  } catch (err) {
+    out.textContent||='Reply unavailable.'; $('activity').className='error'; $('activity').textContent=err.message;
+    if (role && !$('prompt').value) $('prompt').value=content;
     fit();
-  }finally{
-    out.parentNode.querySelector('button').hidden=!out.textContent;
-    running=null;busy(false);
+  } finally {
+    out.parentNode.querySelector('button').hidden=isImage || !out.textContent;
+    running=null; busy(false);
   }
 };
-$('clear').onclick=()=>{
-  historyList=[];$('messages').replaceChildren();$('welcome').hidden=false;
-  $('activity').textContent='';$('prompt').value='';fit();$('prompt').focus();
-};
-for(const b of buttons)b.onclick=()=>selectModel(b.dataset.model);
-async function manage(action){
-  if(!local)return;
-  try{
-    const info=await api('host',{action});
-    shareState=info.state;
-    $('manage').textContent=info.invite?'Share •':'Share';
-    $('invite').value=info.invite;$('sharing').hidden=!info.invite;
-    $('connection').textContent=({Online:'Remote access is on. Send the full invite privately.',Offline:'Remote access is off. Chat still works on this PC.',Connecting:'Starting the Cloudflare tunnel. This can take a minute.',Unavailable:'Tunnel unavailable. Check the internet connection and try again.'})[info.state];
-    $('toggle').textContent=['Online','Connecting'].includes(shareState)?'Stop sharing':'Start sharing';
-    if(info.state==='Connecting'&&$('panel').open)setTimeout(()=>{if($('panel').open)void manage('')},2500);
-  }catch(e){$('connection').textContent=e.message;$('sharing').hidden=true}
+$('clear').onclick=()=>{resetChat(); $('prompt').focus();};
+
+function clearEnrollment() {
+  enrollPending=false;
+  $('enrollment').hidden=true; $('manualKey').textContent=''; $('verifyCode').value='';
+  const canvas=$('qrCanvas'); canvas.width=canvas.height=1;
+  $('enrollment').querySelector('details').open=false;
 }
-$('manage').onclick=()=>{$('panel').showModal();void manage('')};
-$('close').onclick=()=>$('panel').close();
-$('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('invite').value);$('copy').textContent='Copied';await wait(1600);$('copy').textContent='Copy invite'}
-  catch{$('invite').select();$('connection').textContent='Press Ctrl+C to copy the selected link.'}
-};
-$('toggle').onclick=()=>manage(['Online','Connecting'].includes(shareState)?'stop':'start');
-$('rotate').onclick=()=>{if(confirm('Disconnect all guests and replace the invite link?'))void manage('rotate')};
-selectModel('qwen');
-const initial=location.href;
-if(location.hash)history.replaceState(null,'',location.pathname);
-if(window.top!==window.self){
-  $('join').hidden=true;$('notice').textContent='Open Local Chat in its own browser tab.';
-}else if(local)void attempt(initial);
-else{
-  // A phone can route an invite back into the already open app without a page load.
-  window.addEventListener('hashchange',()=>{
-    if(!location.hash)return;
-    const link=location.href;
-    history.replaceState(null,'',location.pathname);
-    // Never move an open conversation to a different host.
-    if(!$('gate').hidden)void attempt(link,installed||link===activeInvite);
+function clearIssued() {
+  $('issued').hidden=true; $('newCode').textContent=''; delete $('issued').dataset.id;
+}
+async function loadQR() {
+  if (window.qrcode) return;
+  if (!qrLoad) qrLoad=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='./qr.js?v=codes1'; script.onload=resolve;
+    script.onerror=()=>{qrLoad=null; reject(Error('Use the setup key below to add the account in Authy.'));};
+    document.head.append(script);
   });
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
-  (async()=>{
-    try{activeInvite=await recall()}catch{
-      $('remember').checked=false;
-      $('notice').textContent='Device storage unavailable. You can still join for this session.';
+  return qrLoad;
+}
+async function showQR(uri) {
+  await loadQR();
+  if (!enrollPending) return;
+  const code=qrcode(0,'M'); code.addData(uri); code.make();
+  const size=code.getModuleCount(), cell=5, border=4;
+  const canvas=$('qrCanvas'); canvas.width=canvas.height=(size+2*border)*cell;
+  const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle='#000';
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++) if(code.isDark(y,x)) ctx.fillRect((x+border)*cell,(y+border)*cell,cell,cell);
+  canvas.hidden=false;
+}
+async function copyValue(button,value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    const old=button.textContent; button.textContent='Copied';
+    setTimeout(()=>{if(button.textContent==='Copied')button.textContent=old;},1400);
+  } catch { $('adminNotice').textContent='Select and copy the displayed value.'; }
+}
+let panelVersion=0, statusPollBusy=false;
+function paintAccess(info) {
+  if (!$('panel').open) return;
+  const grants=info.codes || [];
+  const rows=grants.map(grant=>{
+    const li=document.createElement('li'), description=document.createElement('div');
+    const name=document.createElement('strong'), details=document.createElement('span');
+    name.textContent=grant.label || 'Guest code';
+    details.textContent='Expires '+dateLabel(grant.expiresAt);
+    const revoke=document.createElement('button'); revoke.textContent='Revoke'; revoke.setAttribute('aria-label','Revoke '+name.textContent);
+    revoke.onclick=()=>void hostAction('revoke',{id:grant.id},revoke);
+    description.append(name,details); li.append(description,revoke); return li;
+  });
+  if (!rows.length) {
+    const empty=document.createElement('li'); empty.className='empty'; empty.textContent='No active guest codes.'; rows.push(empty);
+  }
+  $('codeList').replaceChildren(...rows);
+  shareState=info.state;
+  $('authSettings').hidden=$('serverSettings').hidden=!local;
+  $('totpStatus').textContent=info.totpEnabled?'Authy is connected.':'Use Authy to sign in from another device.';
+  if (info.totpEnabled) clearEnrollment();
+  $('begin').hidden=info.totpEnabled || enrollPending;
+  $('connection').textContent=({Online:'Online',Connecting:'Connecting…',Offline:'Offline',Unavailable:'Connection unavailable'})[shareState] || shareState || '';
+  $('toggle').textContent=['Connecting','Online'].includes(shareState)?'Stop sharing':'Start sharing';
+  clearTimeout(shareTimer);
+  shareTimer=setTimeout(()=>{if ($('panel').open&&!statusPollBusy) void hostAction('status');},shareState==='Connecting'?3000:30000);
+}
+function openPanel() { clearIssued(); $('adminNotice').textContent=''; $('panel').showModal(); void hostAction('status'); }
+async function hostAction(action, params={}, button) {
+  if (!['local','owner'].includes(role)) return;
+  if (action==='status' && statusPollBusy) return;
+  const request=++panelVersion;
+  statusPollBusy=true; if (button) button.disabled=true;
+  try {
+    const info=await api('host',{action,...params});
+    if (!$('panel').open || !role || request!==panelVersion) return;
+    if (action==='issue' && typeof info.code==='string') {
+      $('newCode').textContent=info.code; $('issued').hidden=false;
+      $('adminNotice').textContent='Copy this code now. It expires '+dateLabel(info.expiresAt)+'.';
+      $('issued').dataset.id=info.id || '';
+    } else if (action==='revoke') {
+      clearIssued(); $('adminNotice').textContent='Code revoked.';
+    } else if (action==='totp-begin') {
+      if (!local || !info.otpUri?.startsWith('otpauth://totp/') || !info.secret) throw Error('Could not prepare the Authy setup key.');
+      enrollPending=true; $('adminNotice').textContent=''; $('enrollment').hidden=false;
+      $('manualKey').textContent=info.secret; $('qrCanvas').hidden=true;
+      try { await showQR(info.otpUri); }
+      catch { $('enrollment').querySelector('details').open=true; }
+    } else if (action==='totp-confirm') {
+      clearEnrollment(); $('adminNotice').textContent='Authy connected. You can now sign in from the public chat page.';
     }
-    if(initial.includes('#'))await attempt(initial,installed||initial===activeInvite);
-    else if(activeInvite)await attempt(activeInvite,true);
+    paintAccess(info);
+  } catch(e) { if ($('panel').open) $('adminNotice').textContent=e.message; }
+  finally { if(request===panelVersion) statusPollBusy=false; if(button) button.disabled=false; }
+}
+$('manage').onclick=openPanel;
+$('close').onclick=()=>$('panel').close();
+$('panel').addEventListener('close',()=>{clearTimeout(shareTimer); panelVersion++; statusPollBusy=false; clearIssued(); clearEnrollment();});
+$('copySite').onclick=()=>copyValue($('copySite'),site);
+$('copyCode').onclick=()=>copyValue($('copyCode'),$('newCode').textContent);
+$('issue').onsubmit=e=>{e.preventDefault(); void hostAction('issue',{hours:Number($('duration').value)},e.submitter);};
+$('toggle').onclick=()=>hostAction(['Connecting','Online'].includes(shareState)?'stop':'start',{},$('toggle'));
+$('begin').onclick=()=>hostAction('totp-begin',{},$('begin'));
+$('confirmTotp').onsubmit=e=>{e.preventDefault(); void hostAction('totp-confirm',{code:$('verifyCode').value},e.submitter);};
+if (location.hash) history.replaceState(null,'',location.pathname+location.search);
+draw();
+if (window.top!==window.self) {
+  $('join').hidden=true; $('method').hidden=true; $('notice').textContent='Open Local Chat in its own browser tab.';
+} else if (local) {
+  $('join').hidden=true; $('method').hidden=true; $('remember').parentElement.hidden=true; $('help').textContent='Connecting to the host…';
+  void authenticate(true);
+} else {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+  (async()=>{
+    try { if (await restoreSession()) await authenticate(true); }
+    catch { $('remember').checked=false; $('notice').textContent='Device storage unavailable. You can still sign in.'; }
   })();
 }

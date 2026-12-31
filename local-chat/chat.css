@@ -89,3 +89,67 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   #join{margin:20px auto 0}
 }
 @media(max-height:570px){#gate .art{display:none}.controls{margin:4px auto;gap:2px}.chooser{margin:0}.privacy{font-size:11px;margin:5px auto}}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#method{display:inline-flex;gap:3px;margin:10px auto 0;padding:4px;border:1px solid var(--line);border-radius:30px}
+#method label{position:relative;cursor:pointer}
+#method input{position:absolute;opacity:0;width:1px;height:1px}
+#method span{display:block;padding:6px 16px;border-radius:20px;font-size:14px;color:var(--dim)}
+#method input:checked+span{background:#26371e;color:var(--green)}
+#method input:focus-visible+span{outline:2px solid var(--green);outline-offset:1px}
+#gate #help{margin:18px auto 0}
+#join{margin-top:12px}
+#accessCode,#verifyCode,#newCode,#manualKey{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#accessCode{min-width:0;flex:1;background:none;border:0;outline:none;text-align:center;font-size:22px;letter-spacing:.30em}
+#accessCode::placeholder,#verifyCode::placeholder{color:#758170}
+#gate .art{height:clamp(90px,14vh,140px);margin-bottom:4px}
+.controls{width:100%;align-items:flex-end;justify-content:flex-start;margin:18px 0 8px}
+.picker{display:grid;align-content:start;gap:4px;min-width:0;font-size:13px;color:var(--dim)}
+.picker select{min-width:0;width:100%;max-width:100%;font:550 15px Archivo,Arial,sans-serif;color:var(--ink);padding:10px 10px;border:1px solid var(--line);border-radius:9px;background:#131a14;cursor:pointer;text-overflow:ellipsis}
+.controls .picker:first-child{flex:1}
+.controls #effortWrap{flex:0 1 130px}
+#room{padding:0 6px}
+#spec{font-size:11px}
+#imageTools{display:flex;align-items:center;gap:8px;margin:7px 0;min-width:0;flex-wrap:wrap}
+#imageTools .fileButton,.fileButton~button,#activity button,.subtle{font-size:12px;padding:6px 10px}
+.fileButton,.download{cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--green);text-decoration:none}
+#sourceImage{position:absolute;width:1px;height:1px;opacity:0}
+#imageTools:has(#sourceImage:focus-visible) .fileButton{outline:2px solid var(--green)}
+#imageNote{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.generated{display:block;max-width:100%;max-height:65vh;object-fit:contain;border-radius:12px}
+.download{display:inline-block;padding:5px 10px;margin:8px 0;font-size:14px}
+dialog{max-height:calc(100dvh - 30px);overflow:auto}
+dialog h2,dialog h3{margin:0;line-height:1.2}
+dialog h2{font-size:24px;font-weight:600;letter-spacing:-.04em}
+dialog h3{font-size:16px;font-weight:600;letter-spacing:-.015em}
+dialog p{margin:8px 0 13px;line-height:1.45;font-size:14px}
+.siteRow,.hostConnectivity,#issued{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.siteRow{margin:10px 0 20px}
+.siteRow a,summary{color:var(--green);font-size:14px}
+#issue{gap:10px;align-items:flex-end}
+#issue .picker{flex:1}
+#issued{margin:14px 0;background:#1c2a16;border:1px solid #415833;border-radius:10px;padding:12px}
+#issued .caption{font-size:12px;color:var(--dim);display:block}
+#newCode{display:block;color:var(--green);font-size:25px;letter-spacing:.16em}
+#adminNotice:empty{display:none}
+.panelSection{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+#codeList{padding:0;margin:7px 0 0;list-style:none;max-height:23vh;overflow:auto}
+#codeList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+#codeList li+li{border-top:1px solid #263025}
+#codeList strong{font:15px var(--mono);color:var(--ink);display:block}
+#codeList span,#codeList .empty{color:var(--dim);font-size:13px}
+#codeList button,.hostConnectivity button{padding:6px 10px}
+#qrCanvas{display:block;max-width:min(100%,210px);height:auto;margin:10px 0;image-rendering:pixelated}
+#manualKey{display:block;font-size:15px;letter-spacing:.03em;overflow-wrap:anywhere;padding:9px 0;color:var(--ink)}
+#enrollment summary{cursor:pointer}
+#confirmTotp{margin:12px 0 5px;display:grid;grid-template-columns:1fr auto;gap:5px 8px}
+#confirmTotp label{grid-column:1/-1;font-size:13px;color:var(--dim)}
+#verifyCode{letter-spacing:.17em}
+#serverSettings p{margin:4px 0 0}
+@media(max-width:620px){
+  .controls{gap:8px;margin:9px 0 4px}
+  .picker select{font-size:16px;padding:8px 4px}
+  .controls #effortWrap{flex-basis:105px}
+  #room{padding:0}
+  #join{margin-top:12px}
+  #panel{padding:17px}
+}

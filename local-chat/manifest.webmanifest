@@ -2,7 +2,7 @@
   "id": "/local-chat/",
   "name": "DEESC Local Chat",
   "short_name": "DEESC Chat",
-  "description": "Private chat with Qwen4 and NemoChonk on your DEESC host.",
+  "description": "Private access to models running on your DEESC host.",
   "scope": "/local-chat/",
   "start_url": "/local-chat/",
   "display": "standalone",
