@@ -38,17 +38,29 @@ test('direct image requests route to the renderer and text requests stay in chat
 
 test('image job uses only its prompt and preserves the selected text model, effort and chat history', async () => {
   const {context, element} = setup();
-  runInContext(
-    "model='nemo'; role='guest'; " +
-    "catalog=new Map([['nemo',{id:'nemo',name:'NemoChonk',kind:'chat',levels:{off:'Off',max:'Max'}}]," +
-    "['qwen-image-2.1-turbo-uncensored',{id:'qwen-image-2.1-turbo-uncensored',name:'Qwen Image',kind:'image',levels:{}}]]); " +
-    "historyList=[{role:'user',content:'Earlier question'},{role:'assistant',content:'Earlier answer'}];" +
-    "busy=fit=scroll=clearPhoto=()=>{}; message=()=>({parentNode:{querySelector:()=>({})},querySelector:()=>null}); " +
-    "showGenerated=(_node,url)=>calls.push({image:url}); formatAnswer=()=>{};" +
-    "api=async(path,body)=>{if(path==='ask'){calls.push(body);return {id:'test'}};" +
-    "if(path==='poll'){const image=calls.at(-1).model!=='nemo'; return {done:true,state:'Done',text:image?'':'A trout.',image:image?'data:image/jpeg;base64,AAAA':undefined}}};",
-    context
-  );
+  runInContext(`
+    model = 'nemo';
+    role = 'guest';
+    const renderer = 'qwen-image-2.1-turbo-uncensored';
+    catalog = new Map([
+      ['nemo', {id:'nemo', name:'NemoChonk', kind:'chat', levels:{off:'Off', max:'Max'}}],
+      [renderer, {id:renderer, name:'Qwen Image', kind:'image', levels:{}}]
+    ]);
+    historyList = [{role:'user', content:'Earlier question'}, {role:'assistant', content:'Earlier answer'}];
+    busy = fit = scroll = clearPhoto = formatAnswer = () => {};
+    message = () => ({parentNode:{querySelector:() => ({})}, querySelector:() => null});
+    showGenerated = (_node, image) => calls.push({image});
+    api = async (path, body) => {
+      if (path === 'ask') {
+        calls.push(body);
+        return {id:'test'};
+      }
+      if (path === 'poll') {
+        const image = calls.at(-1).model === renderer;
+        return {done:true, state:'Done', text:image?'':'A trout.', image:image?'data:image/jpeg;base64,AAAA':undefined};
+      }
+    };
+  `, context);
   const submit = async content => {
     element('prompt').value = content;
     await element('ask').onsubmit({preventDefault() {}});
