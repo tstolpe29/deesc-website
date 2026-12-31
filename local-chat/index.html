@@ -14,8 +14,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="chat.css?v=codes1">
-<script defer src="chat.js?v=codes1"></script>
+<link rel="stylesheet" href="chat.css?v=codes2">
+<script defer src="chat.js?v=codes2"></script>
 </head>
 <body>
 <header>
@@ -38,6 +38,7 @@
       <label><input type="radio" name="kind" value="owner"><span>Host · Authy</span></label>
     </fieldset>
     <p id="help">Enter the six-digit code from your host.</p>
+    <p id="ravenSetup" hidden><a href="http://127.0.0.1:39410/local-chat/?verify=authy" target="_blank" rel="noreferrer">Set up or verify on Raven1</a></p>
     <form id="join">
       <label class="sr" for="accessCode">Six-digit access code</label>
       <input id="accessCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autocomplete="one-time-code" enterkeyhint="go" spellcheck="false" required aria-describedby="help">
@@ -87,13 +88,14 @@
   <section class="panelSection"><h3>Active codes</h3><ul id="codeList"></ul></section>
   <section class="panelSection" id="authSettings" hidden>
     <h3>Host sign-in</h3>
-    <p id="totpStatus"></p><button id="begin">Set up Authy</button>
+    <p id="totpStatus"></p><button id="begin">Show setup QR</button>
     <div id="enrollment" hidden>
       <p>In Authy, add an account and scan this QR code.</p>
       <canvas id="qrCanvas" aria-label="Authy setup QR code"></canvas>
       <details><summary>Enter a setup key instead</summary><code id="manualKey"></code></details>
-      <form id="confirmTotp"><label for="verifyCode">Code from Authy</label><input id="verifyCode" type="text" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000" maxlength="6" autocomplete="one-time-code" required><button class="primary">Verify</button></form>
     </div>
+    <form id="confirmTotp" hidden><label for="verifyCode">Code from Authy</label><input id="verifyCode" type="text" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000" maxlength="6" autocomplete="one-time-code" required><button class="primary">Verify</button></form>
+    <p id="totpMessage" role="status"></p>
   </section>
   <section class="panelSection hostConnectivity" id="serverSettings" hidden>
     <div><h3>Remote access</h3><p id="connection" role="status"></p></div><button id="toggle"></button>

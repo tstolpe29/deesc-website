@@ -3,7 +3,10 @@
 const $ = id => document.getElementById(id);
 const local = location.origin === 'http://127.0.0.1:39410';
 const site = 'https://deescproto.com/local-chat/';
-const openAccessOnStart = local && new URLSearchParams(location.search).has('access');
+const startParams = new URLSearchParams(location.search);
+const authySetup = local && startParams.get('setup') === 'authy';
+const authyVerify = local && startParams.get('verify') === 'authy';
+const openAccessOnStart = local && (startParams.has('access') || authySetup || authyVerify);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const dateLabel = time => new Date(time).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
 let base = local ? location.origin : '';
@@ -179,7 +182,7 @@ async function enter() {
   $('status').textContent = local ? 'On this PC' : 'Connected'; $('status').className = 'live';
   $('privacy').textContent = local ? 'Runs on this PC.' : 'Cloudflare carries remote traffic. LM Studio can log chats on the host PC.';
   $('accessCode').value = ''; $('activity').textContent = 'Finding models…';
-  if (local && openAccessOnStart && !$('panel').open) openPanel();
+  if (openAccessOnStart && !$('panel').open) openPanel(true);
   await refreshModels();
 }
 async function refreshModels() {
@@ -230,6 +233,7 @@ $('join').onsubmit = e => { e.preventDefault(); void authenticate(); };
 $('method').onchange = () => {
   const host = document.querySelector('input[name=kind]:checked').value === 'owner';
   $('help').textContent = host ? 'Enter the current DEESC code from Authy.' : 'Enter the six-digit code from your host.';
+  $('ravenSetup').hidden = !host || local;
   $('accessCode').value = ''; $('accessCode').focus(); $('notice').textContent = '';
 };
 $('retry').onclick = () => authenticate(true);
@@ -458,15 +462,24 @@ function paintAccess(info) {
   $('codeList').replaceChildren(...rows);
   shareState=info.state;
   $('authSettings').hidden=$('serverSettings').hidden=!local;
-  $('totpStatus').textContent=info.totpEnabled?'Authy is connected.':'Use Authy to sign in from another device.';
+  $('totpStatus').textContent=info.totpEnabled?'Authy is connected.':'Use the DEESC Chat / Raven1 host entry in Authy. If you haven’t added it yet, scan the setup QR.';
   if (info.totpEnabled) clearEnrollment();
   $('begin').hidden=info.totpEnabled || enrollPending;
+  $('confirmTotp').hidden=!local || info.totpEnabled;
   $('connection').textContent=({Online:'Online',Connecting:'Connecting…',Offline:'Offline',Unavailable:'Connection unavailable'})[shareState] || shareState || '';
   $('toggle').textContent=['Connecting','Online'].includes(shareState)?'Stop sharing':'Start sharing';
   clearTimeout(shareTimer);
   shareTimer=setTimeout(()=>{if ($('panel').open&&!statusPollBusy) void hostAction('status');},shareState==='Connecting'?3000:30000);
 }
-function openPanel() { clearIssued(); $('adminNotice').textContent=''; $('panel').showModal(); void hostAction('status'); }
+async function openPanel(fromAddress = false) {
+  clearIssued(); $('adminNotice').textContent=''; $('totpMessage').textContent='';
+  $('panel').showModal();
+  await hostAction('status');
+  if (!fromAddress || !$('panel').open || !(authyVerify || authySetup)) return;
+  $('authSettings').scrollIntoView({block:'nearest'});
+  if (authySetup && !$('begin').hidden) await hostAction('totp-begin',{},$('begin'));
+  if (!$('confirmTotp').hidden) $('verifyCode').focus({preventScroll:false});
+}
 async function hostAction(action, params={}, button) {
   if (!['local','owner'].includes(role)) return;
   if (action==='status' && statusPollBusy) return;
@@ -483,18 +496,25 @@ async function hostAction(action, params={}, button) {
       clearIssued(); $('adminNotice').textContent='Code revoked.';
     } else if (action==='totp-begin') {
       if (!local || !info.otpUri?.startsWith('otpauth://totp/') || !info.secret) throw Error('Could not prepare the Authy setup key.');
-      enrollPending=true; $('adminNotice').textContent=''; $('enrollment').hidden=false;
+      enrollPending=true; $('adminNotice').textContent=''; $('totpMessage').textContent=''; $('enrollment').hidden=false;
       $('manualKey').textContent=info.secret; $('qrCanvas').hidden=true;
       try { await showQR(info.otpUri); }
       catch { $('enrollment').querySelector('details').open=true; }
     } else if (action==='totp-confirm') {
-      clearEnrollment(); $('adminNotice').textContent='Authy connected. You can now sign in from the public chat page.';
+      clearEnrollment(); $('totpMessage').textContent='Verified. Use the next code that appears in Authy to sign in on the public page.';
     }
     paintAccess(info);
-  } catch(e) { if ($('panel').open) $('adminNotice').textContent=e.message; }
+  } catch(e) {
+    if ($('panel').open) {
+      if (action.startsWith('totp-')) {
+        $('totpMessage').textContent=/start.*setup|no pending|expired/i.test(e.message) ? 'Select Show setup QR, add the account to Authy and enter its code here.' : e.message;
+        if (/start.*setup|no pending|expired/i.test(e.message)) { clearEnrollment(); $('begin').hidden=false; }
+      } else $('adminNotice').textContent=e.message;
+    }
+  }
   finally { if(request===panelVersion) statusPollBusy=false; if(button) button.disabled=false; }
 }
-$('manage').onclick=openPanel;
+$('manage').onclick=()=>void openPanel();
 $('close').onclick=()=>$('panel').close();
 $('panel').addEventListener('close',()=>{clearTimeout(shareTimer); panelVersion++; statusPollBusy=false; clearIssued(); clearEnrollment();});
 $('copySite').onclick=()=>copyValue($('copySite'),site);

@@ -1,6 +1,6 @@
 'use strict';
-const version='deesc-local-chat-codes-1';
-const assets=['./','./chat.css?v=codes1','./chat.js?v=codes1','./manifest.webmanifest',
+const version='deesc-local-chat-codes-2';
+const assets=['./','./chat.css?v=codes2','./chat.js?v=codes2','./manifest.webmanifest',
   './icon-192.png','./icon-512.png','../flight/archivo.woff2','../flight/plex-mono.woff2'];
 const urls=new Set(assets.map(item=>new URL(item,self.location).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

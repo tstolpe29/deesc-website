@@ -97,6 +97,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #method input:checked+span{background:#26371e;color:var(--green)}
 #method input:focus-visible+span{outline:2px solid var(--green);outline-offset:1px}
 #gate #help{margin:18px auto 0}
+#gate #ravenSetup{margin:4px auto 10px;font-size:14px}
+#ravenSetup a{color:var(--green)}
+#totpMessage:empty{display:none}
 #join{margin-top:12px}
 #accessCode,#verifyCode,#newCode,#manualKey{font-family:var(--mono);font-variant-numeric:tabular-nums}
 #accessCode{min-width:0;flex:1;background:none;border:0;outline:none;text-align:center;font-size:22px;letter-spacing:.30em}
