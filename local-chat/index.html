@@ -14,8 +14,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="chat.css?v=model-groups1">
-<script defer src="chat.js?v=model-groups1"></script>
+<link rel="stylesheet" href="chat.css?v=presence1">
+<script defer src="chat.js?v=presence1"></script>
 </head>
 <body>
 <header>
@@ -81,7 +81,7 @@
       <textarea rows="2" id="prompt" placeholder="Message your model…" aria-label="Your message" required></textarea>
       <button class="primary" id="send" aria-label="Send message" title="Send message">↑</button>
     </form>
-    <p class="privacy" id="privacy"></p>
+    <p class="privacy"><span id="onlineCount" title="Signed-in sessions with a visible chat in the past minute, including yours." hidden></span><span id="privacy"></span></p>
   </section>
 </main>
 <dialog id="panel" aria-labelledby="accessTitle">

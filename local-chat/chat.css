@@ -56,6 +56,7 @@ article.user{margin:16px 0 0 auto;padding:12px 18px;background:#202a1e;border-ra
 #send{width:46px;height:46px;font:600 25px/1 Arial;padding:0;flex-shrink:0}
 textarea{max-height:22vh;min-height:48px}
 .privacy{font-size:13px;text-align:center;max-width:100%;margin:10px auto 16px}
+#onlineCount{color:var(--green);font-weight:600;white-space:nowrap;margin-inline-end:.75em}
 dialog{width:min(94vw,480px);color:var(--ink);background:#111812;border:1px solid var(--line);border-radius:18px;padding:24px}
 dialog::backdrop{background:#000a}
 .row{justify-content:space-between;gap:6px;font-size:21px}

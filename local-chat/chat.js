@@ -12,6 +12,7 @@ const dateLabel = time => new Date(time).toLocaleString([], {month:'short', day:
 let base = local ? location.origin : '';
 let role = '', token = '', expiresAt = 0, remembered = false, connecting = false;
 let sessionTimer, shareTimer, shareState = '', enrollPending = false, qrLoad;
+let presenceTimer, presenceVersion = 0;
 let catalog = new Map(), model = '', choices = new Map(), historyList = [], running = null;
 let sourceImage = '', imageTask = 0, imageMode = false;
 const modelPickers = {standard: $('standardModels'), modified: $('modifiedModels')};
@@ -90,6 +91,7 @@ async function sendRequest(route, data, timeout) {
     body:JSON.stringify(data), signal:AbortSignal.timeout(timeout)});
 }
 async function api(route, data = {}, timeout = 20000) {
+  const requestToken = token;
   if (!base) base = await discover();
   let response;
   try { response = await sendRequest(route, data, timeout); } catch {}
@@ -103,13 +105,29 @@ async function api(route, data = {}, timeout = 20000) {
   if (!response) throw Error(local ? 'Host unavailable. Run Start Chat on this PC.' : 'Host unavailable. Check your connection and try again.');
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.error) {
-    if (response.status === 401 && token && !['redeem','owner-login','host'].includes(route)) {
+    if (response.status === 401 && token && token === requestToken && !['redeem','owner-login','host'].includes(route)) {
       await clearSession('Your session ended. Enter a code to sign in again.');
     }
     throw Error(result.error || (response.status === 429 ? 'Too many attempts. Try again later.' : 'Host unavailable. Please try again.'));
   }
   return result;
 }
+async function refreshPresence() {
+  clearTimeout(presenceTimer);
+  const version = ++presenceVersion;
+  const display = $('onlineCount');
+  if (!role || document.hidden) { display.hidden = true; return; }
+  try {
+    const {onlineCount} = await api('check', {presence:true}, 8000);
+    if (version !== presenceVersion) return;
+    display.hidden = !Number.isSafeInteger(onlineCount);
+    if (!display.hidden) display.textContent = onlineCount === 1 ? '1 user online' : onlineCount + ' users online';
+  } catch {
+    if (version === presenceVersion) display.hidden = true;
+  }
+  if (version === presenceVersion) presenceTimer = setTimeout(refreshPresence, 15000);
+}
+document.onvisibilitychange = refreshPresence;
 function clearPhoto() {
   imageTask++; sourceImage = '';
   $('sourceImage').value = ''; $('imageNote').textContent = ''; $('removeImage').hidden = true;
@@ -124,6 +142,7 @@ async function clearSession(message = '') {
   clearTimeout(sessionTimer); clearTimeout(shareTimer);
   const wasSaved = remembered;
   token = ''; role = ''; expiresAt = 0; remembered = false;
+  void refreshPresence();
   if (running) running.cancel = true;
   if ($('panel').open) $('panel').close();
   if ($('devicePanel').open) $('devicePanel').close();
@@ -206,6 +225,7 @@ async function enter() {
   $('clear').hidden = false; $('device').hidden = local;
   $('manage').hidden = !['owner','local'].includes(role);
   $('status').textContent = local ? 'On this PC' : 'Connected'; $('status').className = 'live';
+  void refreshPresence();
   $('privacy').textContent = local ? 'Runs on this PC.' : 'Cloudflare carries remote traffic. LM Studio can log chats on the host PC.';
   $('accessCode').value = ''; $('activity').textContent = 'Finding models…';
   if (openAccessOnStart && !$('panel').open) openPanel(true);
