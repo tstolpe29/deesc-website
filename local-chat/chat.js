@@ -14,7 +14,7 @@ let role = '', token = '', expiresAt = 0, remembered = false, connecting = false
 let sessionTimer, shareTimer, shareState = '', enrollPending = false, qrLoad;
 let catalog = new Map(), model = '', choices = new Map(), historyList = [], running = null;
 let sourceImage = '', imageTask = 0, imageMode = false;
-const chooser = $('modelList');
+const modelPickers = {standard: $('standardModels'), modified: $('modifiedModels')};
 
 async function deviceRecord(action, record) {
   const db = await new Promise((resolve, reject) => {
@@ -171,6 +171,9 @@ function updateComposer() {
 function selectModel(id) {
   model = id;
   const item = catalog.get(id);
+  for (const [group, picker] of Object.entries(modelPickers)) {
+    picker.value = item && (item.group || 'modified') === group ? id : '';
+  }
   const image = item?.kind === 'image';
   const levels = Object.entries(item?.levels || {});
   $('effort').replaceChildren(...levels.map(([value, label]) => new Option(label, value)));
@@ -181,7 +184,9 @@ function selectModel(id) {
   $('send').disabled = $('prompt').disabled = !item;
 }
 $('effort').onchange = () => choices.set(model, $('effort').value);
-chooser.onchange = () => selectModel(chooser.value);
+for (const picker of Object.values(modelPickers)) {
+  picker.onchange = () => selectModel(picker.value);
+}
 $('createImage').onclick = () => {
   imageMode = !imageMode;
   if (!imageMode) clearPhoto();
@@ -211,12 +216,23 @@ async function refreshModels() {
     const result = await api('models', {}, 30000);
     if (!role) return;
     catalog = new Map(result.models.map(item => [item.id, item]));
-    chooser.replaceChildren(...result.models.map(item => new Option(item.name, item.id)));
+    for (const [group, picker] of Object.entries(modelPickers)) {
+      const items = result.models.filter(item => (item.group || 'modified') === group);
+      const placeholder = new Option(items.length ? 'Choose a model…' : 'No models available', '');
+      placeholder.disabled = true;
+      picker.replaceChildren(placeholder, ...items.map(item => new Option(item.name, item.id)));
+      picker.disabled = !!running || !items.length;
+    }
     const preferred = catalog.has(model) ? model : (catalog.has('qwen') ? 'qwen' : result.models[0]?.id || '');
-    chooser.value = preferred; selectModel(preferred);
+    selectModel(preferred);
     $('activity').textContent = catalog.size ? '' : 'No matching models are available. Check LM Studio and refresh.';
   } catch (e) {
     if (!role) return;
+    catalog.clear();
+    for (const picker of Object.values(modelPickers)) {
+      picker.replaceChildren(new Option('Models unavailable', ''));
+      picker.disabled = true;
+    }
     selectModel(''); $('activity').textContent = e.message;
     const retry = document.createElement('button'); retry.textContent = 'Refresh models'; retry.onclick = () => { retry.remove(); void refreshModels(); };
     $('activity').append(' ', retry);
@@ -307,7 +323,8 @@ function message(who,content){
 }
 
 function busy(on) {
-  $('effort').disabled = chooser.disabled = $('clear').disabled = $('sourceImage').disabled = $('removeImage').disabled = $('createImage').disabled = on;
+  for (const picker of Object.values(modelPickers)) picker.disabled = on || picker.options.length < 2;
+  $('effort').disabled = $('clear').disabled = $('sourceImage').disabled = $('removeImage').disabled = $('createImage').disabled = on;
   for (const action of $('messages').querySelectorAll('.turnAction')) action.disabled = on;
   $('send').textContent = on ? '■' : '↑';
   $('send').setAttribute('aria-label', on ? 'Stop generating' : 'Send message');

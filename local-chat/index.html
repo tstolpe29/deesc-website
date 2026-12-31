@@ -14,8 +14,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="chat.css?v=images1">
-<script defer src="chat.js?v=images2"></script>
+<link rel="stylesheet" href="chat.css?v=model-groups1">
+<script defer src="chat.js?v=model-groups1"></script>
 </head>
 <body>
 <header>
@@ -54,7 +54,14 @@
   </section>
   <section id="room" hidden aria-label="Chat">
     <div class="controls">
-      <label class="picker">Model <select id="modelList" aria-label="Model"></select></label>
+      <label class="picker">Standard models
+        <select id="standardModels" disabled></select>
+      </label>
+      <div class="picker">
+        <label for="modifiedModels">Abliterated &amp; uncensored models</label>
+        <select id="modifiedModels" aria-describedby="abliterationHelp" disabled></select>
+        <p id="abliterationHelp">Abliteration changes a model’s weights to make it less likely to refuse a request. Other uncensored models may use different methods.</p>
+      </div>
       <label class="picker" id="effortWrap">Reasoning <select id="effort" aria-label="Reasoning level"></select></label>
     </div>
     <div id="thread" tabindex="0" aria-label="Conversation">
