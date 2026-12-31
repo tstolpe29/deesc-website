@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>DEESC Night Flight</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020406;
+      color: #eaffef;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+    }
+
+    #game {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #back {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 10px;
+      border: 1px solid rgba(190, 255, 60, .24);
+      border-radius: 999px;
+      background: rgba(2, 12, 10, .42);
+      color: #cfff4f;
+      font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .12em;
+      text-decoration: none;
+      text-transform: uppercase;
+      opacity: .72;
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    #back:hover,
+    #back:focus-visible {
+      opacity: 1;
+      outline: none;
+      box-shadow: 0 0 18px rgba(190, 255, 60, .16);
+    }
+  </style>
+</head>
+<body>
+  <a id="back" href="/" aria-label="Back to DEESC">Back to DEESC</a>
+  <canvas id="game" aria-label="DEESC Night Flight game canvas"></canvas>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("game");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+
+      const W = 1000;
+      const H = 620;
+      const TAU = Math.PI * 2;
+
+      const drone = {
+        x: W * 0.275,
+        y: H * 0.45,
+        vy: 0,
+        visualR: 22,
+        hitR: 13
+      };
+
+      const state = {
+        mode: "menu", // menu | play | over | pause
+        time: 0,
+        score: 0,
+        best: 0,
+        obstacles: [],
+        trail: [],
+        stars: [],
+        farLights: [],
+        nextObstacleAt: 2.0,
+        nextObstacleGap: 260,
+        canRestartAt: 0,
+        paused: false
+      };
+
+      let dpr = 1;
+      let cw = 1;
+      let ch = 1;
+      let lastTime = performance.now();
+      let raf = 0;
+      let storageOk = true;
+
+      const FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+
+      function clamp(v, a, b) {
+        return v < a ? a : v > b ? b : v;
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function rand(a, b) {
+        return a + Math.random() * (b - a);
+      }
+
+      function randInt(a, b) {
+        return Math.floor(rand(a, b + 1));
+      }
+
+      function readBest() {
+        try {
+          const raw = localStorage.getItem("deesc-night-flight-best");
+          const n = raw == null ? 0 : parseInt(raw, 10);
+          return Number.isFinite(n) && n >= 0 ? n : 0;
+        } catch (e) {
+          storageOk = false;
+          return 0;
+        }
+      }
+
+      function saveBest(score) {
+        try {
+          localStorage.setItem("deesc-night-flight-best", String(score));
+        } catch (e) {
+          storageOk = false;
+        }
+      }
+
+      function fitCanvas() {
+        if (!canvas) return;
+
+        cw = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+        ch = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+        dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        canvas.style.width = cw + "px";
+        canvas.style.height = ch + "px";
+
+        if (ctx) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+      }
+
+      function initWorld() {
+        state.best = readBest();
+        state.stars = [];
+        state.farLights = [];
+
+        for (let i = 0; i < 92; i++) {
+          state.stars.push({
+            x: rand(0, W),
+            y: rand(0, H),
+            r: rand(0.5, 1.9),
+            a: rand(0.08, 0.42),
+            tw: rand(0.3, 1.5),
+            ph: rand(0, TAU)
+          });
+        }
+
+        for (let i = 0; i < 30; i++) {
+          state.farLights.push({
+            x: rand(0, W),
+            y: rand(100, H - 100),
+            r: rand(1.2, 3.2),
+            a: rand(0.22, 0.72),
+            tw: rand(0.4, 1.2),
+            ph: rand(0, TAU)
+          });
+        }
+
+        for (let i = 0; i < 26; i++) {
+          state.farLights.push({
+            x: rand(0, W),
+            y: rand(12, 150),
+            r: rand(0.8, 1.8),
+            a: rand(0.12, 0.34),
+            tw: rand(0.5, 1.6),
+            ph: rand(0, TAU)
+          });
+        }
+      }
+
+      function resetRun() {
+        state.time = 0;
+        state.score = 0;
+        state.obstacles = [];
+        state.trail = [];
+        state.nextObstacleAt = 2.0;
+        state.nextObstacleGap = 260;
+        state.canRestartAt = 0;
+        state.paused = false;
+        drone.y = H * 0.45;
+        drone.vy = 0;
+      }
+
+      function startRun() {
+        resetRun();
+        state.mode = "play";
+      }
+
+      function boost() {
+        drone.vy = -430;
+      }
+
+      function tapToPlay() {
+        if (state.mode === "pause") {
+          state.paused = false;
+          state.mode = "play";
+          lastTime = performance.now();
+          return;
+        }
+
+        if (state.mode === "menu") {
+          startRun();
+          boost();
+          return;
+        }
+
+        if (state.mode === "play") {
+          boost();
+          return;
+        }
+
+        if (state.mode === "over") {
+          const now = performance.now();
+          if (now >= state.canRestartAt) {
+            startRun();
+            boost();
+          }
+        }
+      }
+
+      function gameOver() {
+        if (state.mode !== "play") return;
+        if (state.score > state.best) {
+          state.best = state.score;
+          saveBest(state.best);
+        }
+        state.mode = "over";
+        state.paused = false;
+        state.canRestartAt = performance.now() + 350;
+      }
+
+      function speedAt(t) {
+        return Math.min(470, 235 + t * 13);
+      }
+
+      function gapSizeAt(t) {
+        return clamp(285 - t * 2.7, 155, 285);
+      }
+
+      function spawnObstacle() {
+        let gapY = state.obstacles.length === 0
+          ? rand(H * 0.34, H * 0.66)
+          : clamp(state.nextObstacleGap, H * 0.24, H * 0.76);
+
+        const maxShift = 155;
+        if (state.obstacles.length) {
+          const last = state.obstacles[state.obstacles.length - 1];
+          gapY = clamp(gapY, last.gapY - maxShift, last.gapY + maxShift);
+        }
+
+        const gapH = gapSizeAt(state.time);
+        const topMax = gapY - gapH * 0.5;
+        const bottomMin = gapY + gapH * 0.5;
+        gapY = clamp(gapY, 150, H - 150);
+
+        const obstacle = {
+          x: W + 130,
+          w: 74,
+          topH: clamp(topMax, 112, H - 170),
+          bottomTop: clamp(bottomMin, 170, H - 112),
+          gapY: gapY,
+          scored: false,
+          envelope: null
+        };
+
+        state.nextObstacleGap = clamp(gapY + rand(-145, 145), H * 0.24, H * 0.76);
+
+        if (Math.random() < 0.36) {
+          const sign = Math.random() < 0.5 ? -1 : 1;
+          const offset = sign * (gapH * 0.5 - 34);
+          obstacle.envelope = {
+            y: clamp(gapY + offset, obstacle.topH + 34, obstacle.bottomTop - 34),
+            r: 18,
+            taken: false,
+            phase: rand(0, TAU)
+          };
+        }
+
+        state.obstacles.push(obstacle);
+      }
+
+      function update(dt) {
+        if (state.mode !== "play") return;
+
+        state.time += dt;
+
+        const speed = speedAt(state.time);
+        drone.vy += 1500 * dt;
+        drone.vy = clamp(drone.vy, -760, 1080);
+        drone.y += drone.vy * dt;
+
+        if (drone.y < 34) {
+          drone.y = 34;
+          if (drone.vy < 0) drone.vy *= -0.18;
+        }
+
+        if (drone.y > H - 34) {
+          drone.y = H - 34;
+          if (drone.vy > 0) drone.vy *= -0.18;
+        }
+
+        state.trail.push({ x: drone.x, y: drone.y, life: 0.75 });
+        for (let i = state.trail.length - 1; i >= 0; i--) {
+          state.trail[i].life -= dt;
+          if (state.trail[i].life <= 0) state.trail.splice(i, 1);
+        }
+
+        for (let i = state.stars.length - 1; i >= 0; i--) {
+          const star = state.stars[i];
+          star.x -= speed * 0.18 * dt;
+          if (star.x < -6) {
+            star.x = W + rand(4, 120);
+            star.y = rand(0, H);
+          }
+        }
+
+        for (let i = state.farLights.length - 1; i >= 0; i--) {
+          const light = state.farLights[i];
+          light.x -= speed * 0.42 * dt;
+          if (light.x < -8) {
+            light.x = W + rand(6, 150);
+            light.y = light.y < 160 ? rand(12, 150) : rand(100, H - 100);
+          }
+        }
+
+        if (state.obstacles.length === 0 && state.time >= state.nextObstacleAt) {
+          spawnObstacle();
+        }
+
+        for (let i = state.obstacles.length - 1; i >= 0; i--) {
+          const o = state.obstacles[i];
+          o.x -= speed * dt;
+
+          if (o.x < -160) {
+            state.obstacles.splice(i, 1);
+            continue;
+          }
+
+          const dx = drone.x - o.x;
+          if (Math.abs(dx) < o.w * 0.5 + drone.hitR * 0.72) {
+            if (drone.y - drone.hitR < o.topH || drone.y + drone.hitR > o.bottomTop) {
+              gameOver();
+              return;
+            }
+          }
+
+          if (o.envelope && !o.envelope.taken) {
+            const ex = o.x;
+            const ey = o.envelope.y;
+            const ddx = drone.x - ex;
+            const ddy = drone.y - ey;
+            if (ddx * ddx + ddy * ddy < (drone.hitR + o.envelope.r) * (drone.hitR + o.envelope.r)) {
+              o.envelope.taken = true;
+              state.score += 1;
+            }
+          }
+
+          if (!o.scored && drone.x > o.x + o.w * 0.5 + drone.hitR * 0.35) {
+            o.scored = true;
+            state.score += 1;
+          }
+        }
+      }
+
+      function drawBackground() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, "#020406");
+        g.addColorStop(0.48, "#040b0e");
+        g.addColorStop(1, "#020607");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        const moonX = 820;
+        const moonY = 104;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 126);
+        moonGlow.addColorStop(0, "rgba(120, 255, 120, .10)");
+        moonGlow.addColorStop(1, "rgba(120, 255, 120, 0)");
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(moonX - 150, moonY - 150, 300, 300);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const star of state.stars) {
+          const a = star.a * (0.45 + 0.55 * Math.abs(Math.sin(state.time * star.tw + star.ph)));
+          ctx.fillStyle = `rgba(188, 255, 120, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.r, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(130, 255, 130, .035)";
+        ctx.lineWidth = 1;
+        for (let x = 70; x < W; x += 128) {
+          const y = 62 + Math.sin(x * 0.013) * 22;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 112, y + Math.cos(x * 0.017) * 24);
+          ctx.stroke();
+        }
+      }
+
+      function drawFarLights() {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const light of state.farLights) {
+          const a = light.a * (0.38 + 0.62 * Math.abs(Math.sin(state.time * light.tw + light.ph)));
+          const grad = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, 28);
+          grad.addColorStop(0, `rgba(170, 255, 110, ${(a * 0.62).toFixed(3)})`);
+          grad.addColorStop(1, "rgba(170, 255, 110, 0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(light.x - 34, light.y - 34, 68, 68);
+
+          ctx.fillStyle = `rgba(220, 255, 170, ${Math.min(1, a * 0.72).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(light.x, light.y, light.r, 0, TAU);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawTowerSegment(x, top, bottom, isTop, lightPhase) {
+        const w = 74;
+        const left = x - w * 0.5;
+        const right = x + w * 0.5;
+        const tipY = isTop ? bottom : top;
+        const baseY = isTop ? 0 : H;
+        const dir = isTop ? 1 : -1;
+        const len = Math.max(24, bottom - top);
+
+        ctx.save();
+
+        const towerGrad = ctx.createLinearGradient(left, top, right, bottom);
+        towerGrad.addColorStop(0, "#07130f");
+        towerGrad.addColorStop(0.45, "#10251e");
+        towerGrad.addColorStop(1, "#050d0b");
+        ctx.fillStyle = towerGrad;
+        ctx.fillRect(left, top, w, bottom - top);
+
+        ctx.strokeStyle = "rgba(180, 255, 120, .17)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(left, top, w, bottom - top);
+
+        ctx.strokeStyle = "rgba(180, 255, 120, .10)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(left + 10, top + 18);
+        ctx.lineTo(right - 10, bottom - 22);
+        ctx.moveTo(right - 10, top + 18);
+        ctx.lineTo(left + 10, bottom - 22);
+        for (let y = top + 34; y < bottom - 30; y += 34) {
+          ctx.moveTo(left + 10, y);
+          ctx.lineTo(right - 10, y + 18);
+          ctx.moveTo(right - 10, y);
+          ctx.lineTo(left + 10, y + 18);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(190, 255, 120, .30)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, tipY);
+        ctx.lineTo(x, tipY + dir * Math.min(72, len * 0.34));
+        ctx.stroke();
+
+        const blink = 0.26 + 0.74 * Math.abs(Math.sin(state.time * 2.6 + lightPhase));
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const glow = ctx.createRadialGradient(x, tipY, 0, x, tipY, 34);
+        glow.addColorStop(0, `rgba(190, 255, 120, ${(0.34 * blink).toFixed(3)})`);
+        glow.addColorStop(1, "rgba(190, 255, 120, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - 44, tipY - 44, 88, 88);
+        ctx.fillStyle = `rgba(226, 255, 132, ${(0.72 * blink).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, tipY, 3.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawEnvelope(o) {
+        const e = o.envelope;
+        if (!e || e.taken) return;
+
+        const pulse = 0.72 + 0.28 * Math.sin(state.time * 5 + e.phase);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const glow = ctx.createRadialGradient(o.x, e.y, 2, o.x, e.y, 42);
+        glow.addColorStop(0, `rgba(190, 255, 120, ${(0.30 * pulse).toFixed(3)})`);
+        glow.addColorStop(1, "rgba(190, 255, 120, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(o.x - 52, e.y - 42, 104, 84);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(o.x, e.y);
+        ctx.rotate(Math.sin(state.time * 1.7 + e.phase) * 0.12);
+        ctx.fillStyle = "#101f15";
+        ctx.strokeStyle = "rgba(205, 255, 120, .72)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.rect(-20, -13, 40, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-18, -10);
+        ctx.lineTo(0, 4);
+        ctx.lineTo(18, -10);
+        ctx.strokeStyle = "rgba(205, 255, 120, .42)";
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(220, 255, 120, .22)";
+        ctx.fillRect(-20, -13, 40, 26);
+        ctx.restore();
+      }
+
+      function drawObstacles() {
+        for (const o of state.obstacles) {
+          drawTowerSegment(o.x, 0, o.topH, true, o.gapY * 0.011);
+          drawTowerSegment(o.x, o.bottomTop, H, false, o.gapY * 0.007 + 2.1);
+          drawEnvelope(o);
+
+          ctx.save();
+          ctx.strokeStyle = "rgba(160, 255, 120, .055)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([8, 12]);
+          ctx.beginPath();
+          ctx.moveTo(o.x - 46, o.gapY);
+          ctx.lineTo(o.x + 46, o.gapY);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawTrail() {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (let i = 0; i < state.trail.length; i++) {
+          const p = state.trail[i];
+          const a = clamp(p.life / 0.75, 0, 1);
+          const r = 2 + 13 * a;
+          ctx.strokeStyle = `rgba(170, 255, 105, ${(0.20 * a).toFixed(3)})`;
+          ctx.lineWidth = r;
+          ctx.beginPath();
+          ctx.moveTo(p.x - 14, p.y);
+          ctx.lineTo(p.x - 1, p.y);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawDrone() {
+        ctx.save();
+        ctx.translate(drone.x, drone.y);
+        ctx.rotate(clamp(drone.vy / 1150, -0.28, 0.40));
+
+        const blink = 0.42 + 0.58 * Math.abs(Math.sin(state.time * 7.2));
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const glow = ctx.createRadialGradient(-21, 0, 0, -21, 0, 46);
+        glow.addColorStop(0, `rgba(190, 255, 120, ${(0.38 * blink).toFixed(3)})`);
+        glow.addColorStop(1, "rgba(190, 255, 120, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(-64, -34, 92, 68);
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(190, 255, 120, .34)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-21, 0);
+        ctx.lineTo(17, 0);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const tail = ctx.createRadialGradient(-21, 0, 0, -21, 0, 12);
+        tail.addColorStop(0, `rgba(220, 255, 120, ${(0.88 * blink).toFixed(3)})`);
+        tail.addColorStop(1, "rgba(220, 255, 120, 0)");
+        ctx.fillStyle = tail;
+        ctx.beginPath();
+        ctx.arc(-21, 0, 12, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = "#14251a";
+        ctx.strokeStyle = "rgba(190, 255, 120, .55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 23, 14, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(190, 255, 120, .22)";
+        ctx.beginPath();
+        ctx.ellipse(3, -2, 12, 7, 0, 0, TAU);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(220, 255, 120, .34)";
+        ctx.beginPath();
+        ctx.ellipse(-21, 0, 7, 5, 0, 0, TAU);
+        ctx.fill();
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = `rgba(230, 255, 150, ${(0.62 * blink).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(-21, 0, 3.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(190, 255, 120, .22)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-12, -13);
+        ctx.lineTo(12, -13);
+        ctx.moveTo(-12, 13);
+        ctx.lineTo(12, 13);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawScore() {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.shadowColor = "rgba(190, 255, 120, .22)";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "rgba(225, 255, 150, .82)";
+        ctx.font = `600 44px ${FONT}`;
+        ctx.fillText(String(state.score), W * 0.5, 58);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(170, 235, 190, .28)";
+        ctx.font = `600 11px ${FONT}`;
+        ctx.fillText("SCORE", W * 0.5, 90);
+
+        ctx.restore();
+      }
+
+      function drawMenu() {
+        ctx.save();
+        ctx.fillStyle = "rgba(1, 7, 7, .36)";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.shadowColor = "rgba(190, 255, 120, .18)";
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = "rgba(220, 255, 120, .86)";
+        ctx.font = `600 40px ${FONT}`;
+        ctx.fillText("DEESC NIGHT FLIGHT", W * 0.5, 172);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(190, 255, 120, .44)";
+        ctx.font = `600 13px ${FONT}`;
+        ctx.fillText("COURIER DRONE // NIGHT RADIO FIELD", W * 0.5, 214);
+
+        ctx.fillStyle = "rgba(225, 255, 150, .76)";
+        ctx.font = `600 20px ${FONT}`;
+        ctx.fillText("Tap or press Space to fly", W * 0.5, 274);
+
+        ctx.fillStyle = "rgba(170, 235, 190, .34)";
+        ctx.font = `600 12px ${FONT}`;
+        ctx.fillText(`BEST ${state.best}`, W * 0.5, 310);
+
+        ctx.restore();
+      }
+
+      function drawGameOver() {
+        const now = performance.now();
+        const ready = now >= state.canRestartAt;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(1, 7, 7, .50)";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.shadowColor = "rgba(255, 120, 120, .14)";
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "rgba(255, 145, 135, .78)";
+        ctx.font = `600 32px ${FONT}`;
+        ctx.fillText("SIGNAL LOST", W * 0.5, 198);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(225, 255, 150, .82)";
+        ctx.font = `600 26px ${FONT}`;
+        ctx.fillText(`SCORE ${state.score}`, W * 0.5, 252);
+
+        ctx.fillStyle = "rgba(190, 255, 120, .48)";
+        ctx.font = `600 15px ${FONT}`;
+        ctx.fillText(`BEST ${state.best}`, W * 0.5, 288);
+
+        ctx.fillStyle = ready ? "rgba(225, 255, 150, .72)" : "rgba(170, 235, 190, .22)";
+        ctx.font = `600 16px ${FONT}`;
+        ctx.fillText("Tap to restart", W * 0.5, 344);
+
+        ctx.restore();
+      }
+
+      function drawPause() {
+        ctx.save();
+        ctx.fillStyle = "rgba(1, 7, 7, .52)";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = "rgba(225, 255, 150, .74)";
+        ctx.font = `600 28px ${FONT}`;
+        ctx.fillText("PAUSED", W * 0.5, 250);
+
+        ctx.fillStyle = "rgba(190, 255, 120, .42)";
+        ctx.font = `600 15px ${FONT}`;
+        ctx.fillText("Tap to resume", W * 0.5, 296);
+
+        ctx.restore();
+      }
+
+      function draw() {
+        if (!ctx) return;
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const scale = Math.min(cw / W, ch / H);
+        const ox = (cw - W * scale) * 0.5;
+        const oy = (ch - H * scale) * 0.5;
+        ctx.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
+
+        drawBackground();
+        drawFarLights();
+        drawObstacles();
+        drawTrail();
+        drawDrone();
+        drawScore();
+
+        if (state.mode === "menu") drawMenu();
+        else if (state.mode === "over") drawGameOver();
+        else if (state.mode === "pause") drawPause();
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "rgba(190, 255, 120, .12)";
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+
+        update(dt);
+        draw();
+
+        raf = requestAnimationFrame(loop);
+      }
+
+      function startLoop() {
+        if (raf) cancelAnimationFrame(raf);
+        lastTime = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
+
+      function onPointerDown(e) {
+        if (e && e.target && e.target.closest && e.target.closest("a")) return;
+        tapToPlay();
+      }
+
+      function onKeyDown(e) {
+        if (e.repeat) return;
+
+        if (e.code === "Space" || e.code === "ArrowUp" || e.key === " " || e.key === "ArrowUp") {
+          e.preventDefault();
+          tapToPlay();
+        }
+      }
+
+      function onVisibilityChange() {
+        if (document.hidden && state.mode === "play") {
+          state.paused = true;
+          state.mode = "pause";
+        }
+      }
+
+      function onTouchMove(e) {
+        if (e.cancelable) e.preventDefault();
+      }
+
+      if (canvas && ctx) {
+        fitCanvas();
+        initWorld();
+        window.addEventListener("resize", fitCanvas, { passive: true });
+        window.addEventListener("orientationchange", fitCanvas, { passive: true });
+        window.addEventListener("pointerdown", onPointerDown, { passive: true });
+        window.addEventListener("keydown", onKeyDown, { passive: false });
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        document.addEventListener("touchmove", onTouchMove, { passive: false });
+        startLoop();
+      }
+    })();
+  </script>
+</body>
+</html>
