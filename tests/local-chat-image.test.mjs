@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { File } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createContext, runInContext } from 'node:vm';
@@ -18,6 +19,30 @@ function setup() {
   runInContext(source, context);
   return { context, element };
 }
+
+test('photo picker uses the encoded image format and preserves the original upload bytes', async () => {
+  const {context, element} = setup();
+  context.readData = async blob => {
+    const bytes = Buffer.from(await blob.arrayBuffer());
+    return 'data:' + blob.type + ';base64,' + bytes.toString('base64');
+  };
+  const fixtures = [
+    ['portrait.jpg', 'image/jpeg', 'image/webp', '524946460c0000005745425056503820'],
+    ['photo', '', 'image/png', '89504e470d0a1a0a00000000'],
+    ['photo.jpeg', 'image/jpeg', 'image/jpeg', 'ffd8ffe000104a4649460001']
+  ];
+  for (const [name, stated, expected, hex] of fixtures) {
+    const bytes = Buffer.from(hex,'hex');
+    element('sourceImage').files = [new File([bytes], name, {type:stated})];
+    await element('sourceImage').onchange();
+    assert.equal(element('imageNote').textContent, name);
+    assert.equal(runInContext('sourceImage',context), 'data:' + expected + ';base64,' + bytes.toString('base64'));
+  }
+  element('sourceImage').files = [new File(['unsupported data'], 'photo.jpg', {type:'image/jpeg'})];
+  await element('sourceImage').onchange();
+  assert.equal(runInContext('sourceImage',context), '');
+  assert.match(element('imageNote').textContent, /Choose a JPEG, PNG or WebP/);
+});
 
 test('direct image requests route to the renderer and text requests stay in chat', () => {
   const {context} = setup();

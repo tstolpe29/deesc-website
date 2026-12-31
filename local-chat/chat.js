@@ -331,17 +331,25 @@ function readData(blob) {
     reader.readAsDataURL(blob);
   });
 }
+async function detectPhotoType(file) {
+  const bytes = new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const header = String.fromCharCode(...bytes);
+  if (header.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  if (header.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+  if (header.startsWith('RIFF') && header.slice(8,12) === 'WEBP') return 'image/webp';
+  throw Error('Choose a JPEG, PNG or WebP photo.');
+}
 $('sourceImage').onchange = async () => {
   const file = $('sourceImage').files[0]; clearPhoto();
   if (!file) return;
   const id = imageTask;
   try {
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw Error('Choose a JPEG, PNG or WebP photo.');
     if (file.size > 32*1024*1024) throw Error('Choose a photo smaller than 32 MB.');
     $('imageNote').textContent = 'Preparing photo…'; $('send').disabled = true;
-    let blob = file;
+    const type = await detectPhotoType(file);
+    let blob = file.type === type ? file : file.slice(0,file.size,type);
     if (file.size > 2800000) {
-      const img = await createImageBitmap(file);
+      const img = await createImageBitmap(blob);
       try {
         const ratio = Math.min(1,1536/Math.max(img.width,img.height));
         const canvas = document.createElement('canvas');
