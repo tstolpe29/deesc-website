@@ -14,8 +14,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="chat.css?v=codes2">
-<script defer src="chat.js?v=codes2"></script>
+<link rel="stylesheet" href="chat.css?v=images1">
+<script defer src="chat.js?v=images1"></script>
 </head>
 <body>
 <header>
@@ -66,7 +66,10 @@
       <div id="messages" role="log" aria-label="Chat messages"></div>
     </div>
     <div id="activity" role="status"></div>
-    <div id="imageTools" hidden><label class="fileButton" for="sourceImage">Add photo to edit</label><input id="sourceImage" type="file" accept="image/jpeg,image/png,image/webp"><span id="imageNote"></span><button id="removeImage" hidden>Remove</button></div>
+    <div class="composerTools">
+      <button id="createImage" type="button" aria-pressed="false" aria-controls="imageTools" hidden>Create image</button>
+      <div id="imageTools" hidden><label class="fileButton" for="sourceImage">Add photo to edit</label><input id="sourceImage" type="file" accept="image/jpeg,image/png,image/webp"><span id="imageNote"></span><button id="removeImage" hidden>Remove</button></div>
+    </div>
     <form id="ask">
       <textarea rows="2" id="prompt" placeholder="Message your model…" aria-label="Your message" required></textarea>
       <button class="primary" id="send" aria-label="Send message" title="Send message">↑</button>

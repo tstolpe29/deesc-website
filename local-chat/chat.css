@@ -112,7 +112,13 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .controls #effortWrap{flex:0 1 130px}
 #room{padding:0 6px}
 #spec{font-size:11px}
-#imageTools{display:flex;align-items:center;gap:8px;margin:7px 0;min-width:0;flex-wrap:wrap}
+.composerTools,#imageTools{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.composerTools{margin:0 0 7px}
+.composerTools:has(>[hidden]+[hidden]){display:none}
+#createImage{font-size:13px;padding:6px 12px;border-radius:20px;color:var(--dim)}
+#createImage[aria-pressed=true]{background:#26371e;color:var(--green);border-color:#59783d}
+.imageActions{display:flex;align-items:center;gap:8px}
+.imageActions button{font-size:14px;padding:5px 10px}
 #imageTools .fileButton,.fileButton~button,#activity button,.subtle{font-size:12px;padding:6px 10px}
 .fileButton,.download{cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--green);text-decoration:none}
 #sourceImage{position:absolute;width:1px;height:1px;opacity:0}

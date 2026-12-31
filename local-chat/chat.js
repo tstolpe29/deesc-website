@@ -13,7 +13,7 @@ let base = local ? location.origin : '';
 let role = '', token = '', expiresAt = 0, remembered = false, connecting = false;
 let sessionTimer, shareTimer, shareState = '', enrollPending = false, qrLoad;
 let catalog = new Map(), model = '', choices = new Map(), historyList = [], running = null;
-let sourceImage = '', imageTask = 0;
+let sourceImage = '', imageTask = 0, imageMode = false;
 const chooser = $('modelList');
 
 async function deviceRecord(action, record) {
@@ -113,11 +113,12 @@ async function api(route, data = {}, timeout = 20000) {
 function clearPhoto() {
   imageTask++; sourceImage = '';
   $('sourceImage').value = ''; $('imageNote').textContent = ''; $('removeImage').hidden = true;
+  if (!running) $('send').disabled = !catalog.has(model);
 }
 function resetChat() {
   historyList = [];
   $('messages').replaceChildren(); $('welcome').hidden = false;
-  $('activity').textContent = ''; $('prompt').value = ''; clearPhoto(); fit();
+  $('activity').textContent = ''; $('prompt').value = ''; clearPhoto(); imageMode = false; updateComposer(); fit();
 }
 async function clearSession(message = '') {
   clearTimeout(sessionTimer); clearTimeout(shareTimer);
@@ -150,6 +151,23 @@ function draw() {
     box.append(svg);
   }
 }
+function imageModel() {
+  return catalog.get('qwen-image-2.1-turbo-uncensored') || [...catalog.values()].find(item => item.kind === 'image');
+}
+function updateComposer() {
+  const selected = catalog.get(model);
+  const useImage = imageMode || selected?.kind === 'image';
+  $('createImage').hidden = !selected || selected.kind === 'image' || !imageModel();
+  $('createImage').setAttribute('aria-pressed',String(imageMode));
+  $('effortWrap').hidden = useImage || Object.keys(selected?.levels || {}).length < 2;
+  $('imageTools').hidden = !useImage;
+  $('prompt').placeholder = useImage ? 'Describe an image or a photo edit…' :
+    selected ? 'Message '+selected.name+'…' : 'Waiting for a model…';
+  if (!running) {
+    $('send').setAttribute('aria-label', useImage ? 'Generate image' : 'Send message');
+    $('send').title = $('send').getAttribute('aria-label');
+  }
+}
 function selectModel(id) {
   model = id;
   const item = catalog.get(id);
@@ -158,14 +176,17 @@ function selectModel(id) {
   $('effort').replaceChildren(...levels.map(([value, label]) => new Option(label, value)));
   const choice = choices.get(id);
   $('effort').value = levels.some(([key]) => key === choice) ? choice : (item?.defaultEffort || levels[0]?.[0] || '');
-  $('effortWrap').hidden = levels.length < 2 || image;
-  $('imageTools').hidden = !image; clearPhoto();
-  $('prompt').placeholder = image ? 'Describe the image or edit…' : (item ? 'Message '+item.name+'…' : 'Waiting for a model…');
+  imageMode = false; clearPhoto(); updateComposer();
   $('spec').textContent = item ? [item.quant, item.context ? Number(item.context).toLocaleString()+' token context' : '', image ? 'Image generation & editing' : ''].filter(Boolean).join('  /  ') : '';
   $('send').disabled = $('prompt').disabled = !item;
 }
 $('effort').onchange = () => choices.set(model, $('effort').value);
 chooser.onchange = () => selectModel(chooser.value);
+$('createImage').onclick = () => {
+  imageMode = !imageMode;
+  if (!imageMode) clearPhoto();
+  updateComposer(); $('prompt').focus();
+};
 async function enter() {
   const state = await api('check');
   if (!state.ready) throw Error('The host is starting. Please try again.');
@@ -286,10 +307,12 @@ function message(who,content){
 }
 
 function busy(on) {
-  $('effort').disabled = chooser.disabled = $('clear').disabled = $('sourceImage').disabled = $('removeImage').disabled = on;
+  $('effort').disabled = chooser.disabled = $('clear').disabled = $('sourceImage').disabled = $('removeImage').disabled = $('createImage').disabled = on;
+  for (const action of $('messages').querySelectorAll('.turnAction')) action.disabled = on;
   $('send').textContent = on ? '■' : '↑';
   $('send').setAttribute('aria-label', on ? 'Stop generating' : 'Send message');
   $('send').title = $('send').getAttribute('aria-label'); $('prompt').required = !on;
+  if (!on) updateComposer();
 }
 function fit() {
   const input = $('prompt'); input.rows=2;
@@ -335,17 +358,50 @@ $('sourceImage').onchange = async () => {
   finally { if(id===imageTask) $('send').disabled=false; }
 };
 $('removeImage').onclick = () => { clearPhoto(); $('send').disabled=false; };
-function showGenerated(node, url) {
+function requestsPicture(text) {
+  const request = text.trim().toLowerCase().replace(/[’‘]/g,"'")
+    .replace(/^(?:please[,\s]+)?(?:(?:could|can|would|will) you\s+|i(?: want|'d like| would like) you to\s+)?(?:please[,\s]+)?/, '')
+    .replace(/^i(?: want|'d like| would like| need) (?:to see )?/, 'make ');
+  const command = /^(draw|sketch|paint|illustrate|generate|create|make|render|design|give|show)\s+(.+)/s.exec(request);
+  if (!command) return false;
+  const object = command[2].replace(/^me\s+/, '');
+  // Keep requests about artistic techniques, prompts, links and software in the chat model.
+  const requestedObject = object.split(/\s+(?:of|showing|depicting)\s+/,1)[0];
+  if (/\b(?:prompt|caption|description|tutorial|instructions?|guide|code|script|function|app|tool|generator|algorithm|link|url|plan|list|ideas?|comparison|analogy|conclusions?|cards?|numbers?|ascii|svg|html|mermaid)\b/.test(requestedObject)) return false;
+  if (/\b(?:using|in|with)\s+(?:python|javascript|css|html|svg|markdown|ascii|mermaid)\b/.test(object)) return false;
+  if (/^(?:how|why|what|whether|the (?:steps|process)|up\b)/.test(object)) return false;
+  if (/^(?:draw|sketch|paint|illustrate)$/.test(command[1])) return true;
+  const subject = /\b(?:image|photo(?:graph)?|picture|illustration|painting|drawing|portrait|poster|wallpaper|artwork|thumbnail|logo|sketch|rendering|selfie|meme|cartoon|comic|sticker)\b/.exec(object);
+  if (!subject || object.slice(0,subject.index).trim().split(/\s+/).length > 8) return false;
+  if (/\b(?:prompt|text|code|using|that|how|for|from|of|to|with)\b/.test(object.slice(0,subject.index))) return false;
+  return !/^\s+(?:(?:generation|editing|processing|classification)\s+)?(?:prompts?|models?|apps?|tools?|captions?|descriptions?|websites?|scripts?|datasets?|classifiers?|loaders?|links?|urls?)\b/.test(object.slice(subject.index + subject[0].length));
+}
+function showGenerated(node, url, description) {
   if (typeof url!=='string' || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(url)) throw Error('The image could not be displayed.');
-  const img=document.createElement('img'); img.alt='Generated image'; img.className='generated'; img.src=url;
+  const img=document.createElement('img'); img.alt='Generated image: '+description; img.className='generated'; img.src=url;
   const save=document.createElement('a'); save.href=url; save.download='deesc-image.'+(url.startsWith('data:image/jpeg')?'jpg':url.startsWith('data:image/webp')?'webp':'png');
-  save.textContent='Save image'; save.className='download'; node.replaceChildren(img,save);
+  save.textContent='Save image'; save.className='download';
+  const edit=document.createElement('button'); edit.type='button'; edit.className='turnAction'; edit.textContent='Edit image';
+  edit.onclick=()=>{
+    if (running) return;
+    clearPhoto(); imageMode=catalog.get(model)?.kind!=='image'; sourceImage=url;
+    $('imageNote').textContent='Generated image attached'; $('removeImage').hidden=false;
+    updateComposer(); $('prompt').focus();
+  };
+  const actions=document.createElement('div'); actions.className='imageActions'; actions.append(save,edit);
+  node.replaceChildren(img,actions);
 }
 $('ask').onsubmit = async e => {
   e.preventDefault();
   if (running) {running.cancel=true; $('activity').textContent='Stopping…'; return;}
-  const item=catalog.get(model), content=$('prompt').value.trim();
-  if (!content || !item) return;
+  const content=$('prompt').value.trim();
+  if (!content || !catalog.has(model) || $('send').disabled) return;
+  await sendTurn(content, imageMode || catalog.get(model).kind==='image' || requestsPicture(content));
+};
+async function sendTurn(content, wantsImage, fromComposer=true) {
+  if (running) return;
+  const item=wantsImage ? imageModel() : catalog.get(model);
+  if (!item) { $('activity').className='error'; $('activity').textContent='Qwen Image is unavailable on the host.'; return; }
   const isImage=item.kind==='image';
   const bytes=m=>new TextEncoder().encode(m.content).length;
   const turn={role:'user',content};
@@ -357,10 +413,10 @@ $('ask').onsubmit = async e => {
   while (!isImage && messages.length>1 && (messages.length>maxMessages || total>maxBytes)) {
     total-=bytes(messages[0])+bytes(messages[1]); messages.splice(0,2); trimmed=true;
   }
-  const task=running={cancel:false}, effort=$('effort').value || item.defaultEffort || 'off';
-  const sendData={model,messages,effort};
-  if (isImage && sourceImage) sendData.image=sourceImage;
-  busy(true); $('welcome').hidden=true; $('prompt').value=''; fit(); $('activity').className='';
+  const task=running={cancel:false}, effort=isImage ? 'off' : $('effort').value || item.defaultEffort || 'off';
+  const sendData={model:item.id,messages,effort};
+  if (isImage && fromComposer && sourceImage) sendData.image=sourceImage;
+  busy(true); $('welcome').hidden=true; if (fromComposer) $('prompt').value=''; fit(); $('activity').className='';
   message('',content);
   const label=item.levels?.[effort];
   const out=message(item.name+(label && Object.keys(item.levels).length>1?' · '+label:''),'');
@@ -381,12 +437,19 @@ $('ask').onsubmit = async e => {
       if (near) scroll();
       if (r.done) {
         if (r.error) throw Error(r.error);
-        if (isImage) {
-          if (!r.image) throw Error('The renderer returned no image.');
-          showGenerated(out,r.image); clearPhoto();
+        if (r.image) {
+          showGenerated(out,r.image,content);
+          if (fromComposer) { clearPhoto(); imageMode=false; }
+        } else if (isImage) {
+          throw Error('The renderer returned no image. Try again.');
         } else {
           out.raw=reply; formatAnswer(out,reply);
           if(reply) historyList=[...messages.slice(r.dropped||0),{role:'assistant',content:reply}];
+          if (imageModel() && /!\[[^\]]*\]\(\s*https?:\/\//i.test(reply)) {
+            const render=document.createElement('button'); render.type='button'; render.className='turnAction';
+            render.textContent='Render my prompt'; render.onclick=()=>void sendTurn(content,true,false);
+            out.parentNode.querySelector('.label').append(render);
+          }
         }
         if (near) scroll();
         $('activity').textContent=r.state!=='Done'?r.state:trimmed||r.dropped?'Earlier messages fell outside the context window.':
@@ -398,13 +461,13 @@ $('ask').onsubmit = async e => {
     }
   } catch (err) {
     out.textContent||='Reply unavailable.'; $('activity').className='error'; $('activity').textContent=err.message;
-    if (role && !$('prompt').value) $('prompt').value=content;
+    if (fromComposer && role && !$('prompt').value) $('prompt').value=content;
     fit();
   } finally {
-    out.parentNode.querySelector('button').hidden=isImage || !out.textContent;
+    out.parentNode.querySelector('button').hidden=isImage || Boolean(out.querySelector('img')) || !out.textContent;
     running=null; busy(false);
   }
-};
+}
 $('clear').onclick=()=>{resetChat(); $('prompt').focus();};
 
 function clearEnrollment() {
